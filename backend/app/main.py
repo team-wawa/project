@@ -1,0 +1,22 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app import config
+from app.routers import analyze
+
+app = FastAPI(title="Screenshot Action API", version="0.1.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=config.FRONTEND_ORIGINS,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(analyze.router)
+
+
+@app.get("/health")
+def health():
+    """서버가 살아 있는지 확인용"""
+    return {"status": "ok", "mock": config.USE_MOCK}
