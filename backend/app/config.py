@@ -18,3 +18,9 @@ USE_MOCK = not GEMINI_API_KEY
 # 업로드 허용 형식과 최대 크기
 ALLOWED_TYPES = {"image/png", "image/jpeg", "image/webp", "image/heic", "image/heif"}
 MAX_FILE_MB = 10
+
+# Supabase 연결 정보. 비어 있으면 저장을 건너뛴다 (키 없이도 서버가 뜨게)
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip()
+SUPABASE_SECRET_KEY = os.getenv("SUPABASE_SECRET_KEY", "").strip()
+SUPABASE_BUCKET = "screenshots"
+USE_DB = bool(SUPABASE_URL and SUPABASE_SECRET_KEY)
