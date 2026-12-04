@@ -3,6 +3,8 @@ import TabLayout from './layouts/TabLayout'
 import HomePage from './pages/HomePage'
 import CalendarPage from './pages/CalendarPage'
 import AddPage from './pages/AddPage'
+import PlacesPage from './pages/PlacesPage'
+import CouponsPage from './pages/CouponsPage'
 import NotFoundPage from './pages/NotFoundPage'
 
 // 화면 주소 목록. 주소 이름은 routes.js 와 같게 맞춘다.
@@ -15,6 +17,8 @@ export default function App() {
         <Route index element={<HomePage />} />
         <Route path="calendar" element={<CalendarPage />} />
         <Route path="add" element={<AddPage />} />
+        <Route path="places" element={<PlacesPage />} />
+        <Route path="coupons" element={<CouponsPage />} />
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />
