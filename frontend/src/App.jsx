@@ -11,6 +11,8 @@ import CapturePage from './pages/CapturePage'
 import ActionNewPage from './pages/ActionNewPage'
 import ActionEditPage from './pages/ActionEditPage'
 import AccountComparePage from './pages/AccountComparePage'
+import ShareSetupPage from './pages/ShareSetupPage'
+import ShareViewPage from './pages/ShareViewPage'
 import NotFoundPage from './pages/NotFoundPage'
 
 // 화면 주소 목록. 주소 이름은 routes.js 와 같게 맞춘다.
@@ -34,6 +36,10 @@ export default function App() {
       <Route path="captures/:captureId/actions/new" element={<ActionNewPage />} />
       <Route path="actions/:actionId/edit" element={<ActionEditPage />} />
       <Route path="actions/:actionId/compare" element={<AccountComparePage />} />
+      <Route path="captures/:captureId/share" element={<ShareSetupPage />} />
+
+      {/* 공유 열람: 로그인 없이 링크로만 여는 화면 */}
+      <Route path="s/:token" element={<ShareViewPage />} />
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
