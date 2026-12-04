@@ -5,6 +5,8 @@ import CalendarPage from './pages/CalendarPage'
 import AddPage from './pages/AddPage'
 import PlacesPage from './pages/PlacesPage'
 import CouponsPage from './pages/CouponsPage'
+import AppointmentNewPage from './pages/AppointmentNewPage'
+import ManualEntryPage from './pages/ManualEntryPage'
 import CapturePage from './pages/CapturePage'
 import ActionNewPage from './pages/ActionNewPage'
 import ActionEditPage from './pages/ActionEditPage'
@@ -26,6 +28,8 @@ export default function App() {
       </Route>
 
       {/* 하단 탭 바가 없는 화면 (뒤로 버튼으로 돌아간다) */}
+      <Route path="add/appointment" element={<AppointmentNewPage />} />
+      <Route path="add/manual" element={<ManualEntryPage />} />
       <Route path="captures/:captureId" element={<CapturePage />} />
       <Route path="captures/:captureId/actions/new" element={<ActionNewPage />} />
       <Route path="actions/:actionId/edit" element={<ActionEditPage />} />
