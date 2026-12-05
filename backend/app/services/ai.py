@@ -42,20 +42,34 @@ def analyze_image(image_bytes: bytes, mime_type: str) -> dict:
     client = genai.Client(api_key=config.GEMINI_API_KEY)
     today = datetime.now(KST).strftime("%Y-%m-%d (%a)")
 
-    response = client.models.generate_content(
-        model=config.GEMINI_MODEL,
-        contents=[
-            types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
-            ANALYZE_PROMPT.format(today=today),
-        ],
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=AnalyzeResult,  # 필드 누락·형식 깨짐 방지
-        ),
-    )
+    def ask() -> str:
+        response = client.models.generate_content(
+            model=config.GEMINI_MODEL,
+            contents=[
+                types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
+                ANALYZE_PROMPT.format(today=today),
+            ],
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=AnalyzeResult,  # 필드 누락·형식 깨짐 방지
+            ),
+        )
+        return response.text
 
-    result = _parse_json(response.text)
+    result = _parse_with_retry(ask)
     return _normalize(result)
+
+
+def _parse_with_retry(ask) -> dict:
+    """ask() 로 AI 답을 받아 JSON 으로 읽는다. 안 읽히면 한 번만 다시 물어본다."""
+    try:
+        return _parse_json(ask())
+    except ValueError:
+        pass
+    try:
+        return _parse_json(ask())
+    except ValueError as e:
+        raise ValueError("분석에 실패했어요. 직접 입력해 주세요.") from e
 
 
 def _parse_json(text: str) -> dict:
