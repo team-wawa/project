@@ -44,7 +44,11 @@
       "lead_time_minutes": 1440,
       "lead_time_reason": "구글폼 작성에 시간이 걸릴 수 있어 하루 전 알림",
       "quick_actions": [
-        { "type": "link", "label": "신청서 열기", "value": "https://forms.gle/xxxx" }
+        {
+          "type": "link",
+          "label": "신청서 열기",
+          "value": "https://forms.gle/xxxx"
+        }
       ],
       "requirements": []
     },
@@ -59,14 +63,16 @@
       "lead_time_minutes": 1440,
       "lead_time_reason": "입금은 하루 전 알림",
       "quick_actions": [
-        { "type": "copy", "label": "계좌번호 복사", "value": "제주은행 000-00-000000 학생회" }
+        {
+          "type": "copy",
+          "label": "계좌번호 복사",
+          "value": "제주은행 000-00-000000 학생회"
+        }
       ],
       "requirements": ["참가비 30,000원"]
     }
   ],
-  "warnings": [
-    "입금 기한에 시간이 없어 23:59로 설정했어요."
-  ]
+  "warnings": ["입금 기한에 시간이 없어 23:59로 설정했어요."]
 }
 ```
 
@@ -76,49 +82,49 @@
 
 ### source (원본 정보)
 
-| 필드 | 타입 | 설명 |
-|---|---|---|
-| `category` | string | 캡처 종류. `notice`(공지), `chat`(대화·약속), `gifticon`(기프티콘·쿠폰), `ticket`(예매·티켓팅), `other` |
-| `title` | string | 원본 제목 (AI가 요약해서 만듦) |
-| `summary` | string | 한두 문장 요약 |
-| `organizer` | string \| null | 주최·보낸 사람·브랜드. 없으면 `null` |
+| 필드        | 타입           | 설명                                                                                                    |
+| ----------- | -------------- | ------------------------------------------------------------------------------------------------------- |
+| `category`  | string         | 캡처 종류. `notice`(공지), `chat`(대화·약속), `gifticon`(기프티콘·쿠폰), `ticket`(예매·티켓팅), `other` |
+| `title`     | string         | 원본 제목 (AI가 요약해서 만듦)                                                                          |
+| `summary`   | string         | 한두 문장 요약                                                                                          |
+| `organizer` | string \| null | 주최·보낸 사람·브랜드. 없으면 `null`                                                                    |
 
 ### actions (해야 할 행동 목록)
 
-| 필드 | 타입 | 설명 |
-|---|---|---|
-| `action_type` | string | 행동 종류. 아래 표 참고 |
-| `title` | string | "~하기" 형태의 짧은 행동 이름 (예: `참가비 입금하기`) |
-| `datetime` | string \| null | 날짜·시각. ISO 8601 형식, 한국 시간(`+09:00`). 날짜를 못 찾으면 `null` |
-| `all_day` | boolean | 시각 없이 날짜만 있으면 `true` |
-| `location` | string \| null | 장소. 없으면 `null` |
-| `evidence` | string | **판단 근거가 된 원문 문장**. 원문 그대로 |
-| `confidence` | string | `high` / `medium` / `low`. `low`, `medium`은 화면에서 노란색으로 표시 |
-| `lead_time_minutes` | number | 며칠·몇 분 전에 알릴지 (분 단위). 아래 기본값 표 참고 |
-| `lead_time_reason` | string | 그 시간 전에 알리는 이유 (화면에 보여줌) |
-| `quick_actions` | array | 바로 실행 버튼 목록. 없으면 `[]` |
-| `requirements` | array of string | 준비물·조건 (예: `신분증 지참`, `선착순 30명`). 없으면 `[]` |
+| 필드                | 타입            | 설명                                                                   |
+| ------------------- | --------------- | ---------------------------------------------------------------------- |
+| `action_type`       | string          | 행동 종류. 아래 표 참고                                                |
+| `title`             | string          | "~하기" 형태의 짧은 행동 이름 (예: `참가비 입금하기`)                  |
+| `datetime`          | string \| null  | 날짜·시각. ISO 8601 형식, 한국 시간(`+09:00`). 날짜를 못 찾으면 `null` |
+| `all_day`           | boolean         | 시각 없이 날짜만 있으면 `true`                                         |
+| `location`          | string \| null  | 장소. 없으면 `null`                                                    |
+| `evidence`          | string          | **판단 근거가 된 원문 문장**. 원문 그대로                              |
+| `confidence`        | string          | `high` / `medium` / `low`. `low`, `medium`은 화면에서 노란색으로 표시  |
+| `lead_time_minutes` | number          | 며칠·몇 분 전에 알릴지 (분 단위). 아래 기본값 표 참고                  |
+| `lead_time_reason`  | string          | 그 시간 전에 알리는 이유 (화면에 보여줌)                               |
+| `quick_actions`     | array           | 바로 실행 버튼 목록. 없으면 `[]`                                       |
+| `requirements`      | array of string | 준비물·조건 (예: `신분증 지참`, `선착순 30명`). 없으면 `[]`            |
 
 ### action_type 종류
 
-| 값 | 의미 | 예시 |
-|---|---|---|
-| `submission` | 제출·신청 마감 | 서류 제출, 구글폼 신청 |
-| `payment` | 입금·결제 기한 | 참가비 입금, 회비 |
-| `refund` | 환불·취소 마감 | 환불 가능 기한 |
-| `ticketing` | 오픈 시각에 맞춰 해야 하는 것 | 티켓팅, 수강신청, 선착순 오픈 |
-| `event` | 참석해야 하는 행사·일정 | 행사일, 시험일 |
-| `appointment` | 사람과의 약속 | 카톡으로 잡은 약속 |
-| `expiry` | 유효기간 만료 | 기프티콘, 쿠폰 |
-| `other` | 그 외 | |
+| 값            | 의미                          | 예시                          |
+| ------------- | ----------------------------- | ----------------------------- |
+| `submission`  | 제출·신청 마감                | 서류 제출, 구글폼 신청        |
+| `payment`     | 입금·결제 기한                | 참가비 입금, 회비             |
+| `refund`      | 환불·취소 마감                | 환불 가능 기한                |
+| `ticketing`   | 오픈 시각에 맞춰 해야 하는 것 | 티켓팅, 수강신청, 선착순 오픈 |
+| `event`       | 참석해야 하는 행사·일정       | 행사일, 시험일                |
+| `appointment` | 사람과의 약속                 | 카톡으로 잡은 약속            |
+| `expiry`      | 유효기간 만료                 | 기프티콘, 쿠폰                |
+| `other`       | 그 외                         |                               |
 
 ### quick_actions (바로 실행 버튼)
 
-| type | 동작 | value |
-|---|---|---|
-| `link` | 링크 열기 | URL |
+| type   | 동작          | value                                  |
+| ------ | ------------- | -------------------------------------- |
+| `link` | 링크 열기     | URL                                    |
 | `copy` | 클립보드 복사 | 복사할 텍스트 (계좌번호, 쿠폰 코드 등) |
-| `call` | 전화 걸기 | 전화번호 |
+| `call` | 전화 걸기     | 전화번호                               |
 
 ### warnings (주의 사항)
 
@@ -131,16 +137,16 @@ AI가 추정하거나 확신하지 못한 부분을 사용자에게 알려주는
 
 AI가 `lead_time_minutes`를 정하지만, 값이 없거나 이상하면 백엔드가 아래 기본값으로 바꿉니다.
 
-| action_type | 기본 알림 시점 | 분 |
-|---|---|---|
-| `submission` | 3일 전 | 4320 |
-| `payment` | 1일 전 | 1440 |
-| `refund` | 2일 전 | 2880 |
-| `ticketing` | 10분 전 | 10 |
-| `event` | 1일 전 | 1440 |
-| `appointment` | 2시간 전 | 120 |
-| `expiry` | 3일 전 | 4320 |
-| `other` | 1일 전 | 1440 |
+| action_type   | 기본 알림 시점 | 분   |
+| ------------- | -------------- | ---- |
+| `submission`  | 3일 전         | 4320 |
+| `payment`     | 1일 전         | 1440 |
+| `refund`      | 2일 전         | 2880 |
+| `ticketing`   | 10분 전        | 10   |
+| `event`       | 1일 전         | 1440 |
+| `appointment` | 2시간 전       | 120  |
+| `expiry`      | 3일 전         | 4320 |
+| `other`       | 1일 전         | 1440 |
 
 ---
 
@@ -150,6 +156,23 @@ AI가 `lead_time_minutes`를 정하지만, 값이 없거나 이상하면 백엔�
 - 연도가 없으면 오늘 이후 가장 가까운 날짜로 추정하고 `warnings`에 적습니다.
 - 마감 기한인데 시각이 없으면 `23:59`, 행사인데 시각이 없으면 `all_day: true`로 둡니다.
 - 날짜가 아예 없는 정보(예: 장소만 있는 맛집 캡처)는 `datetime: null`인 행동으로 둡니다.
+
+---
+
+## 백엔드 후처리
+
+AI가 틀린 값을 줘도 백엔드가 한 번 더 걸러냅니다. (`backend/app/services/ai.py`)
+
+| 상황                                                   | 처리                                                    |
+| ------------------------------------------------------ | ------------------------------------------------------- |
+| `lead_time_minutes`가 없거나 음수, 1년 초과            | 위 기본값 표의 값으로 바꿈                              |
+| 날짜가 이미 지났거나 1년 넘게 남음                     | `warnings`에 안내 추가, `confidence`를 `low`로          |
+| 날짜로 읽을 수 없는 `datetime`                         | `null`로 바꾸고 `warnings` 추가, `confidence`를 `low`로 |
+| 계좌번호 복사 값에 숫자 10~16자리가 이어진 부분이 없음 | `warnings`에 안내 추가, `confidence`를 `low`로          |
+| AI 응답이 JSON으로 읽히지 않음                         | 1번 다시 시도, 또 실패하면 "분석에 실패했어요" 오류     |
+
+- 종일 일정(`all_day: true`)은 시각이 아니라 날짜만 비교합니다. 오늘 일정은 지난 것으로 보지 않습니다.
+- 계좌번호 검사는 `type`이 `copy`이고 `label`에 "계좌"가 들어간 버튼만 봅니다.
 
 ---
 
