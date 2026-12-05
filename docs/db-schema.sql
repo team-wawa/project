@@ -31,6 +31,7 @@ create table actions (
   quick_actions jsonb not null default '[]',
   requirements jsonb not null default '[]',
   is_done boolean not null default false, -- 오늘 할 일 체크박스
+  capacity integer,                      -- 참여 가능 인원 (공유하는 사람이 입력, 없으면 null)
   created_at timestamptz not null default now()
 );
 
