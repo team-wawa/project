@@ -67,8 +67,9 @@ def _parse_json(text: str) -> dict:
         raise ValueError(f"AI 응답이 JSON 형식이 아닙니다: {e}") from e
 
 
-def _normalize(result: dict) -> dict:
-    """빠진 필드를 채우고 lead_time 기본값을 적용한다."""
+def _normalize(result: dict, now: datetime | None = None) -> dict:
+    """빠진 필드를 채우고, AI가 틀렸을 만한 값을 걸러낸다."""
+    now = now or datetime.now(KST)
     result.setdefault("source", {})
     result.setdefault("actions", [])
     result.setdefault("warnings", [])
@@ -93,4 +94,40 @@ def _normalize(result: dict) -> dict:
         action.setdefault("quick_actions", [])
         action.setdefault("requirements", [])
 
+        _check_date(action, result["warnings"], now)
+
     return result
+
+
+def _check_date(action: dict, warnings: list, now: datetime) -> None:
+    """날짜가 이미 지났거나 1년 넘게 남았으면 경고를 넣고 신뢰도를 낮춘다."""
+    value = action.get("datetime")
+    if not value:
+        return
+
+    title = action.get("title") or "행동"
+    try:
+        dt = datetime.fromisoformat(value)
+    except (TypeError, ValueError):
+        # 날짜로 읽을 수 없는 값은 비워 둔다 (그대로 두면 DB 저장이 실패한다)
+        action["datetime"] = None
+        action["confidence"] = "low"
+        warnings.append(f"'{title}'의 날짜를 읽지 못했어요. 직접 확인해 주세요.")
+        return
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=KST)
+
+    if action.get("all_day"):
+        is_past = dt.astimezone(KST).date() < now.date()  # 종일 일정은 날짜만 비교
+    else:
+        is_past = dt < now
+
+    if is_past:
+        reason = "이미 지났어요"
+    elif dt > now + timedelta(days=365):
+        reason = "1년 넘게 남았어요"
+    else:
+        return
+
+    action["confidence"] = "low"
+    warnings.append(f"'{title}'의 날짜({dt:%Y-%m-%d})가 {reason}. 날짜를 확인해 주세요.")
