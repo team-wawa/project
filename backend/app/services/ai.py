@@ -7,7 +7,6 @@ from datetime import datetime, timedelta, timezone
 from app import config
 from app.prompts import ANALYZE_PROMPT
 from app.services.mock import MOCK_RESULT
-from app.prompts import ANALYZE_PROMPT
 from app.schemas import AnalyzeResult
 
 KST = timezone(timedelta(hours=9))
