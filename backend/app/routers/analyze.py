@@ -24,11 +24,13 @@ async def analyze(file: UploadFile = File(...)):
     except Exception as e:  # AI API 오류 등
         raise HTTPException(500, f"분석 중 오류가 발생했습니다: {e}")
 
-    # Supabase 설정이 있을 때만 저장한다
-    if config.USE_DB:
+    # Supabase 설정이 있고 실제 AI 분석 결과일 때만 저장한다 (예시 데이터는 저장하지 않음)
+    if config.USE_DB and not config.USE_MOCK:
         try:
             result["capture_id"] = save_capture(data, file.content_type, result)
         except Exception as e:
-            raise HTTPException(500, f"저장 중 오류가 발생했습니다: {e}")
+            # 저장에 실패해도 분석 결과는 그대로 돌려준다
+            print(f"[저장 실패] {e}")
+            result.setdefault("warnings", []).append("저장 실패: 분석 결과가 저장되지 않았어요.")
 
     return result
