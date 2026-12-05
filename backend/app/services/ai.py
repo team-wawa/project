@@ -7,6 +7,8 @@ from datetime import datetime, timedelta, timezone
 from app import config
 from app.prompts import ANALYZE_PROMPT
 from app.services.mock import MOCK_RESULT
+from app.prompts import ANALYZE_PROMPT
+from app.schemas import AnalyzeResult
 
 KST = timezone(timedelta(hours=9))
 
@@ -40,7 +42,10 @@ def analyze_image(image_bytes: bytes, mime_type: str) -> dict:
             types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
             ANALYZE_PROMPT.format(today=today),
         ],
-        config=types.GenerateContentConfig(response_mime_type="application/json"),
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_schema=AnalyzeResult,  # 필드 누락·형식 깨짐 방지
+        ),
     )
 
     result = _parse_json(response.text)
