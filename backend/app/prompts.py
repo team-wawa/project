@@ -1,4 +1,4 @@
-"""AI에게 보내는 지시문. docs/ai-output-format.md 와 같이 고칩니다."""
+"""AI에게 보내는 지시문. docs/ai-output-format.md, app/schemas.py 와 같이 고칩니다."""
 
 ANALYZE_PROMPT = """너는 스크린샷에서 사용자가 해야 할 일을 찾아내는 비서야.
 오늘 날짜는 {today}이고, 한국 시간(+09:00) 기준이야.
