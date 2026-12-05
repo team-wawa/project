@@ -2,6 +2,7 @@
 
 import copy
 import json
+import re
 from datetime import datetime, timedelta, timezone
 
 from app import config
@@ -23,6 +24,12 @@ DEFAULT_LEAD_TIME = {
     "other": 1440,        # 1일 전
 }
 
+# 이보다 큰 lead_time 은 잘못 나온 값으로 본다 (분)
+MAX_LEAD_TIME = 365 * 24 * 60  # 1년
+
+# 계좌번호에서 숫자와 하이픈이 이어진 부분
+ACCOUNT_CHUNK = re.compile(r"[0-9-]+")
+
 
 def analyze_image(image_bytes: bytes, mime_type: str) -> dict:
     if config.USE_MOCK:
@@ -35,20 +42,34 @@ def analyze_image(image_bytes: bytes, mime_type: str) -> dict:
     client = genai.Client(api_key=config.GEMINI_API_KEY)
     today = datetime.now(KST).strftime("%Y-%m-%d (%a)")
 
-    response = client.models.generate_content(
-        model=config.GEMINI_MODEL,
-        contents=[
-            types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
-            ANALYZE_PROMPT.format(today=today),
-        ],
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=AnalyzeResult,  # 필드 누락·형식 깨짐 방지
-        ),
-    )
+    def ask() -> str:
+        response = client.models.generate_content(
+            model=config.GEMINI_MODEL,
+            contents=[
+                types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
+                ANALYZE_PROMPT.format(today=today),
+            ],
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=AnalyzeResult,  # 필드 누락·형식 깨짐 방지
+            ),
+        )
+        return response.text
 
-    result = _parse_json(response.text)
+    result = _parse_with_retry(ask)
     return _normalize(result)
+
+
+def _parse_with_retry(ask) -> dict:
+    """ask() 로 AI 답을 받아 JSON 으로 읽는다. 안 읽히면 한 번만 다시 물어본다."""
+    try:
+        return _parse_json(ask())
+    except ValueError:
+        pass
+    try:
+        return _parse_json(ask())
+    except ValueError as e:
+        raise ValueError("분석에 실패했어요. 직접 입력해 주세요.") from e
 
 
 def _parse_json(text: str) -> dict:
@@ -64,8 +85,9 @@ def _parse_json(text: str) -> dict:
         raise ValueError(f"AI 응답이 JSON 형식이 아닙니다: {e}") from e
 
 
-def _normalize(result: dict) -> dict:
-    """빠진 필드를 채우고 lead_time 기본값을 적용한다."""
+def _normalize(result: dict, now: datetime | None = None) -> dict:
+    """빠진 필드를 채우고, AI가 틀렸을 만한 값을 걸러낸다."""
+    now = now or datetime.now(KST)
     result.setdefault("source", {})
     result.setdefault("actions", [])
     result.setdefault("warnings", [])
@@ -77,7 +99,7 @@ def _normalize(result: dict) -> dict:
         action["action_type"] = action_type
 
         lead = action.get("lead_time_minutes")
-        if not isinstance(lead, (int, float)) or lead < 0:
+        if not isinstance(lead, (int, float)) or lead < 0 or lead > MAX_LEAD_TIME:
             action["lead_time_minutes"] = DEFAULT_LEAD_TIME[action_type]
             action.setdefault("lead_time_reason", "기본 알림 시점")
 
@@ -90,4 +112,57 @@ def _normalize(result: dict) -> dict:
         action.setdefault("quick_actions", [])
         action.setdefault("requirements", [])
 
+        _check_date(action, result["warnings"], now)
+        _check_account(action, result["warnings"])
+
     return result
+
+
+def _check_date(action: dict, warnings: list, now: datetime) -> None:
+    """날짜가 이미 지났거나 1년 넘게 남았으면 경고를 넣고 신뢰도를 낮춘다."""
+    value = action.get("datetime")
+    if not value:
+        return
+
+    title = action.get("title") or "행동"
+    try:
+        dt = datetime.fromisoformat(value)
+    except (TypeError, ValueError):
+        # 날짜로 읽을 수 없는 값은 비워 둔다 (그대로 두면 DB 저장이 실패한다)
+        action["datetime"] = None
+        action["confidence"] = "low"
+        warnings.append(f"'{title}'의 날짜를 읽지 못했어요. 직접 확인해 주세요.")
+        return
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=KST)
+
+    if action.get("all_day"):
+        is_past = dt.astimezone(KST).date() < now.date()  # 종일 일정은 날짜만 비교
+    else:
+        is_past = dt < now
+
+    if is_past:
+        reason = "이미 지났어요"
+    elif dt > now + timedelta(days=365):
+        reason = "1년 넘게 남았어요"
+    else:
+        return
+
+    action["confidence"] = "low"
+    warnings.append(f"'{title}'의 날짜({dt:%Y-%m-%d})가 {reason}. 날짜를 확인해 주세요.")
+
+
+def _check_account(action: dict, warnings: list) -> None:
+    """계좌번호 복사 값에 숫자 10~16자리가 이어진 부분이 없으면 신뢰도를 낮춘다."""
+    for quick in action.get("quick_actions") or []:
+        if quick.get("type") != "copy" or "계좌" not in (quick.get("label") or ""):
+            continue
+
+        # "제주은행 000-00-000000 학생회" 처럼 은행·예금주가 같이 오므로 숫자 덩어리만 본다
+        chunks = ACCOUNT_CHUNK.findall(quick.get("value") or "")
+        if any(10 <= sum(c.isdigit() for c in chunk) <= 16 for chunk in chunks):
+            continue
+
+        action["confidence"] = "low"
+        title = action.get("title") or "행동"
+        warnings.append(f"'{title}'의 계좌번호가 정확하지 않을 수 있어요. 원본과 비교해 주세요.")
