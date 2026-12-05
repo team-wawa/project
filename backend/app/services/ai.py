@@ -23,6 +23,9 @@ DEFAULT_LEAD_TIME = {
     "other": 1440,        # 1일 전
 }
 
+# 이보다 큰 lead_time 은 잘못 나온 값으로 본다 (분)
+MAX_LEAD_TIME = 365 * 24 * 60  # 1년
+
 
 def analyze_image(image_bytes: bytes, mime_type: str) -> dict:
     if config.USE_MOCK:
@@ -77,7 +80,7 @@ def _normalize(result: dict) -> dict:
         action["action_type"] = action_type
 
         lead = action.get("lead_time_minutes")
-        if not isinstance(lead, (int, float)) or lead < 0:
+        if not isinstance(lead, (int, float)) or lead < 0 or lead > MAX_LEAD_TIME:
             action["lead_time_minutes"] = DEFAULT_LEAD_TIME[action_type]
             action.setdefault("lead_time_reason", "기본 알림 시점")
 
