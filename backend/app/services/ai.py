@@ -2,6 +2,7 @@
 
 import copy
 import json
+import re
 from datetime import datetime, timedelta, timezone
 
 from app import config
@@ -25,6 +26,9 @@ DEFAULT_LEAD_TIME = {
 
 # 이보다 큰 lead_time 은 잘못 나온 값으로 본다 (분)
 MAX_LEAD_TIME = 365 * 24 * 60  # 1년
+
+# 계좌번호에서 숫자와 하이픈이 이어진 부분
+ACCOUNT_CHUNK = re.compile(r"[0-9-]+")
 
 
 def analyze_image(image_bytes: bytes, mime_type: str) -> dict:
@@ -95,6 +99,7 @@ def _normalize(result: dict, now: datetime | None = None) -> dict:
         action.setdefault("requirements", [])
 
         _check_date(action, result["warnings"], now)
+        _check_account(action, result["warnings"])
 
     return result
 
@@ -131,3 +136,19 @@ def _check_date(action: dict, warnings: list, now: datetime) -> None:
 
     action["confidence"] = "low"
     warnings.append(f"'{title}'의 날짜({dt:%Y-%m-%d})가 {reason}. 날짜를 확인해 주세요.")
+
+
+def _check_account(action: dict, warnings: list) -> None:
+    """계좌번호 복사 값에 숫자 10~16자리가 이어진 부분이 없으면 신뢰도를 낮춘다."""
+    for quick in action.get("quick_actions") or []:
+        if quick.get("type") != "copy" or "계좌" not in (quick.get("label") or ""):
+            continue
+
+        # "제주은행 000-00-000000 학생회" 처럼 은행·예금주가 같이 오므로 숫자 덩어리만 본다
+        chunks = ACCOUNT_CHUNK.findall(quick.get("value") or "")
+        if any(10 <= sum(c.isdigit() for c in chunk) <= 16 for chunk in chunks):
+            continue
+
+        action["confidence"] = "low"
+        title = action.get("title") or "행동"
+        warnings.append(f"'{title}'의 계좌번호가 정확하지 않을 수 있어요. 원본과 비교해 주세요.")
