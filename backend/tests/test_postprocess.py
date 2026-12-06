@@ -106,5 +106,20 @@ class RetryTest(unittest.TestCase):
         self.assertIn("분석에 실패했어요", str(ctx.exception))
 
 
+class NoDateTest(unittest.TestCase):
+    def test_visit은_알림_없음(self):
+        action, _ = run({"action_type": "visit", "datetime": None, "lead_time_minutes": 1440})
+        self.assertIsNone(action["lead_time_minutes"])
+
+    def test_날짜가_없으면_알림_없음(self):
+        action, _ = run({"datetime": None})
+        self.assertIsNone(action["lead_time_minutes"])
+
+    def test_읽을_수_없는_날짜는_알림도_없음(self):
+        action, _ = run({"datetime": "다음 주 금요일"})
+        self.assertIsNone(action["datetime"])
+        self.assertIsNone(action["lead_time_minutes"])
+
+
 if __name__ == "__main__":
     unittest.main()
