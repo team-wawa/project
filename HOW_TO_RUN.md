@@ -54,6 +54,7 @@ backend/
 │   ├── main.py            서버 시작점, /health
 │   ├── config.py          .env 설정 읽기
 │   ├── prompts.py         AI 지시문 (docs/ai-output-format.md 와 같이 수정)
+│   ├── schemas.py         AI 응답 JSON 모양 (prompts.py 와 같이 수정)
 │   ├── routers/
 │   │   └── analyze.py     POST /analyze
 │   └── services/

@@ -1,0 +1,47 @@
+/* 하단 탭 바가 화면 아래에 붙도록 하는 최소한의 배치만 둔다. 색·모양은 design 이슈에서 다듬는다. */
+.tab-layout .app {
+  padding-bottom: 96px;
+}
+
+.tab-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: space-around;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 8px 0 16px;
+  background: #fff;
+  border-top: 1px solid #e5e5e5;
+}
+
+.tab-bar a {
+  min-width: 56px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #555;
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.tab-bar a.active {
+  color: #3b5bdb;
+  font-weight: 700;
+}
+
+/* 화면 준비 중 뼈대 (PagePlaceholder) */
+.placeholder-links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+.back-button {
+  background: none;
+  color: #3b5bdb;
+  padding: 8px 0;
+}
