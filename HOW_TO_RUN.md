@@ -30,6 +30,15 @@ uvicorn app.main:app --reload
 - http://localhost:8000/health → `{"status":"ok"}` 가 보이면 성공
 - http://localhost:8000/docs → API 문서. 여기서 이미지를 올려 `/analyze` 를 바로 테스트할 수 있습니다.
 
+### 테스트
+
+AI를 부르지 않고 후처리 코드만 확인합니다. (가상환경을 켠 상태에서)
+
+```bash
+cd backend
+python -m unittest discover -s tests
+```
+
 ## 프론트엔드 (React + Vite)
 
 ```bash
@@ -58,8 +67,11 @@ backend/
 │   ├── routers/
 │   │   └── analyze.py     POST /analyze
 │   └── services/
-│       ├── ai.py          AI 호출 + 결과 정리 (알림 기본값 적용)
+│       ├── ai.py          AI 호출 + 후처리 (기본값, 날짜·계좌번호 검사, 재시도)
+│       ├── db.py          분석 결과를 Supabase 에 저장
 │       └── mock.py        키 없을 때 쓰는 예시 데이터
+├── tests/
+│   └── test_postprocess.py  후처리 테스트
 └── requirements.txt
 
 frontend/
