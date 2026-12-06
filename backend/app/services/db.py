@@ -48,6 +48,7 @@ def save_capture(image_bytes: bytes, mime_type: str, result: dict) -> str:
             "title": source.get("title"),
             "summary": source.get("summary"),
             "organizer": source.get("organizer"),
+            "area_tag": source.get("area_tag"),
             "warnings": result.get("warnings", []),
         }
     ).execute()
@@ -63,7 +64,7 @@ def save_capture(image_bytes: bytes, mime_type: str, result: dict) -> str:
             "location": action.get("location"),
             "evidence": action.get("evidence"),
             "confidence": action.get("confidence"),
-            "lead_time_minutes": int(action["lead_time_minutes"]),
+            "lead_time_minutes": action.get("lead_time_minutes"),  # visit 등은 null
             "lead_time_reason": action.get("lead_time_reason"),
             "quick_actions": action.get("quick_actions", []),
             "requirements": action.get("requirements", []),

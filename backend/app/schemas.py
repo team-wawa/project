@@ -20,6 +20,7 @@ class Action(BaseModel):
         "event",
         "appointment",
         "expiry",
+        "visit",
         "other",
     ]
     title: str
@@ -28,17 +29,18 @@ class Action(BaseModel):
     location: Optional[str]
     evidence: str
     confidence: Literal["high", "medium", "low"]
-    lead_time_minutes: int
+    lead_time_minutes: Optional[int]  # 날짜 없는 행동(visit 등)은 null = 알림 없음
     lead_time_reason: str
     quick_actions: list[QuickAction]
     requirements: list[str]
 
 
 class Source(BaseModel):
-    category: Literal["notice", "chat", "gifticon", "ticket", "other"]
+    category: Literal["notice", "chat", "gifticon", "ticket", "place", "other"]
     title: str
     summary: str
     organizer: Optional[str]
+    area_tag: Optional[str]  # 동네 이름 (예: 성수). 모르면 null
 
 
 class AnalyzeResult(BaseModel):

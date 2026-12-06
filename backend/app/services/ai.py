@@ -20,6 +20,7 @@ DEFAULT_LEAD_TIME = {
     "event": 1440,        # 1일 전
     "appointment": 120,   # 2시간 전
     "expiry": 4320,       # 3일 전
+    "visit": None,        # 날짜 없는 장소 방문은 알림 없음
     "other": 1440,        # 1일 전
 }
 
@@ -69,6 +70,7 @@ def _normalize(result: dict) -> dict:
     result.setdefault("source", {})
     result.setdefault("actions", [])
     result.setdefault("warnings", [])
+    result["source"].setdefault("area_tag", None)
 
     for action in result["actions"]:
         action_type = action.get("action_type") or "other"
@@ -77,9 +79,15 @@ def _normalize(result: dict) -> dict:
         action["action_type"] = action_type
 
         lead = action.get("lead_time_minutes")
-        if not isinstance(lead, (int, float)) or lead < 0:
+        if action_type == "visit" or not action.get("datetime"):
+            # 날짜가 없으면 알릴 시각도 없다
+            action["lead_time_minutes"] = None
+            if not action.get("lead_time_reason"):
+                action["lead_time_reason"] = "날짜가 없어 알림 없음"
+        elif isinstance(lead, bool) or not isinstance(lead, (int, float)) or lead < 0:
             action["lead_time_minutes"] = DEFAULT_LEAD_TIME[action_type]
-            action.setdefault("lead_time_reason", "기본 알림 시점")
+            if not action.get("lead_time_reason"):
+                action["lead_time_reason"] = "기본 알림 시점"
 
         action.setdefault("datetime", None)
         action.setdefault("all_day", False)

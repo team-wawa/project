@@ -6,6 +6,7 @@ MOCK_RESULT = {
         "title": "겨울 캠프 참가자 모집",
         "summary": "12월 20일 겨울 캠프 참가자 모집. 신청 후 참가비 입금 필요.",
         "organizer": "컴퓨터공학과 학생회",
+        "area_tag": None,
     },
     "actions": [
         {
