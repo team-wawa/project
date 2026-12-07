@@ -1,6 +1,7 @@
--- Supabase 테이블 생성 SQL
--- Supabase 대시보드 > SQL Editor > New query 에 붙여넣고 Run
--- 구조를 바꾸면 이 파일도 같이 수정해서 커밋합니다.
+-- Supabase 테이블 생성 SQL (전체 설계도)
+-- 처음 DB를 만들 때만 SQL Editor > New query 에 붙여넣고 Run 합니다.
+-- 이미 만들어진 DB에는 이 파일을 다시 실행하지 말고, docs/migrations/ 의 변경 SQL만 실행합니다.
+-- 구조를 바꾸면 이 파일과 docs/migrations/ 변경 SQL을 같이 커밋합니다.
 
 -- 캡처 원본 1장
 create table captures (
