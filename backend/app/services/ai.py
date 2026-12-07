@@ -31,6 +31,9 @@ MAX_LEAD_TIME = 365 * 24 * 60  # 1년
 # 계좌번호에서 숫자와 하이픈이 이어진 부분
 ACCOUNT_CHUNK = re.compile(r"[0-9-]+")
 
+# 후처리 전 AI 원본 응답을 담아 두는 키. 저장용이라 프론트에 돌려주기 전에 뺀다
+AI_RAW_KEY = "_ai_raw"
+
 
 def analyze_image(image_bytes: bytes, mime_type: str) -> dict:
     if config.USE_MOCK:
@@ -58,7 +61,10 @@ def analyze_image(image_bytes: bytes, mime_type: str) -> dict:
         return response.text
 
     result = _parse_with_retry(ask)
-    return _normalize(result)
+    raw = copy.deepcopy(result)  # 후처리로 바뀌기 전 그대로 (디버깅·정확도 평가용)
+    result = _normalize(result)
+    result[AI_RAW_KEY] = raw
+    return result
 
 
 def _parse_with_retry(ask) -> dict:
