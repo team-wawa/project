@@ -42,8 +42,15 @@ create table actions (
   created_at timestamptz not null default now()
 );
 
--- 날짜순 조회를 빠르게
-create index actions_datetime_idx on actions (datetime);
+-- 내 행동을 기간으로 조회 (홈 대시보드·캘린더·구독 피드가 모두 이 조건으로 조회)
+create index actions_user_datetime_idx on actions (user_id, datetime);
+
+-- 알림 보낼 행동 찾기 (1분마다 "보낼 시각이 지났고, 아직 안 보냈고, 미완료"인 것만)
+create index actions_notify_idx on actions (notify_at)
+  where notified_at is null and status = 'todo';
+
+-- 내가 올린 캡처 목록
+create index captures_user_idx on captures (user_id, created_at);
 
 -- 보안: 백엔드 비밀 키 말고는 읽고 쓰지 못하게 잠그기
 alter table captures enable row level security;
