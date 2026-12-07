@@ -40,6 +40,7 @@ create table actions (
   notify_at timestamptz,                 -- 알림 보낼 시각 = datetime − lead_time_minutes (날짜 없으면 null)
   notified_at timestamptz,               -- 알림 보낸 시각 (null이면 아직 안 보냄)
   edited_by_user boolean not null default false, -- 사용자가 직접 수정했는지
+  capacity integer,                      -- 참여 대상 인원 (공유하는 사람이 입력, 없으면 null)
   created_at timestamptz not null default now()
 );
 

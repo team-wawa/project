@@ -482,6 +482,7 @@ users (Supabase 익명 로그인)
 | notified_at        | timestamptz \| null | 발송 완료 시각                                                        |
 | status             | text                | `todo` / `done`                                                       |
 | edited_by_user     | boolean             | 사용자가 수정했는지                                                   |
+| capacity           | int \| null         | 참여 가능 인원. 공유하는 사람이 입력, 없으면 null (현황판 US-17)      |
 
 > 인덱스 (v1.1): `actions (user_id, datetime)`. 대시보드·캘린더·구독 피드가 모두 이 조건으로 조회한다.
 
