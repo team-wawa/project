@@ -1,0 +1,1066 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>캡처 비서 프로토타입</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:'Noto Sans KR',system-ui,sans-serif;color:#1B1D22;background:#E9EBEF;min-height:100vh;display:flex;gap:32px;justify-content:center;align-items:flex-start;padding:32px 16px}
+.side{width:220px;display:flex;flex-direction:column;gap:6px;position:sticky;top:32px}
+.side h1{font-size:18px;margin:0 0 4px}
+.side p{font-size:13px;color:#4A505C;margin:0 0 10px;line-height:1.6}
+.side a{display:block;padding:10px 12px;border-radius:10px;color:#1B1D22;text-decoration:none;font-size:14px;background:#fff;border:1px solid #D0D5DD}
+.side a.on{background:#2F5BEA;border-color:#2F5BEA;color:#fff;font-weight:700}
+.phone{width:390px;height:844px;border-radius:44px;background:#fff;box-shadow:0 0 0 10px #1B1D22;overflow:hidden;position:relative;flex-shrink:0}
+.scroller{width:100%;height:100%;overflow-y:auto;overflow-x:hidden}
+.screen[hidden]{display:none}
+.screen [hidden]{display:none !important}
+.screen > div{min-height:844px}
+.screen nav{position:sticky;bottom:0;z-index:2}
+#toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:#1B1D22;color:#fff;font-size:13px;padding:9px 16px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;z-index:5}
+#toast.show{opacity:1}
+@media (max-width:700px){body{padding:0;display:block}.side{display:none}.phone{width:100%;height:100vh;border-radius:0;box-shadow:none}.screen > div{width:100% !important}}
+#s-main a{color:inherit;text-decoration:none}
+#s-main a:hover{color:#2F5BEA}
+#s-main .card{background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+#s-main .warn{background:#FFF8E1;border-color:#E9B949}
+#s-main .badge{display:inline-block;font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;background:#EEF2FF;color:#2F4BBF}
+#s-main .muted{color:#5B6270;font-size:13px}
+#s-main .h2{font-size:15px;font-weight:700;margin:0}
+#s-main .btn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;font-size:15px;font-weight:500}
+#s-main .primary{background:#2F5BEA;color:#fff}
+#s-main .primary:hover{color:#fff;background:#2549C4}
+#s-main .ghost{background:#fff;border:1px solid #D0D5DD;color:#1B1D22}
+#s-main .tab{flex:1;display:flex;align-items:center;justify-content:center;min-height:52px;font-size:12px;color:#5B6270}
+#s-main .row{display:flex;justify-content:space-between;align-items:center}
+#s-main .sec{display:flex;flex-direction:column;gap:8px}
+#s-main .days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:16px;margin:0 -16px;padding:0 16px 4px;scrollbar-width:none}
+#s-main .day{flex:0 0 calc(100% - 40px);scroll-snap-align:start;display:flex;flex-direction:column;gap:6px}
+#s-main .empty{background:#fff;border:1px dashed #D0D5DD;border-radius:14px;padding:22px 14px;text-align:center;font-size:13px;color:#5B6270}
+#s-main summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:44px;cursor:pointer}
+#s-main summary::-webkit-details-marker{display:none}
+#s-main .chev{width:8px;height:8px;border-right:2px solid #4A505C;border-bottom:2px solid #4A505C;transform:rotate(45deg);margin:0 8px 4px 0;transition:transform .2s}
+#s-main details[open] .chev{transform:rotate(225deg);margin-bottom:-4px}
+#s-main .dnav:disabled{opacity:.35;cursor:default}
+#s-main .dnav{width:36px;height:36px;border-radius:10px;border:1px solid #D0D5DD;background:#fff;font-size:18px;color:#4A505C;font-family:inherit;cursor:pointer}
+#s-main .past{background:#EEF0F3;border-color:#E4E7EC}
+#s-main .past .badge{background:#E0E3E8;color:#4A505C}
+#s-main .past div{color:#4A505C}
+#s-main .cnt{font-size:12px;color:#5B6270;font-weight:400;margin-left:6px}
+#s-main .done{background:#EDF2FE;border-color:#C3D3FA}
+#s-main .done .badge{background:#D9E4FD;color:#2346B8}
+#s-main .plus{flex:1;display:flex;align-items:center;justify-content:center;min-height:52px}
+#s-main .plus span{width:44px;height:44px;border-radius:50%;background:#2F5BEA;color:#fff;font-size:26px;line-height:44px;text-align:center}
+#s-main .mailbox{display:none}
+#s-main .pt-push:has(#mailopen:checked) .mailbox{display:flex}
+#s-calendar a{color:inherit;text-decoration:none}
+#s-calendar a:hover{color:#2F5BEA}
+#s-calendar .card{background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+#s-calendar .warn{background:#FFF8E1;border-color:#E9B949}
+#s-calendar .badge{display:inline-block;font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;background:#EEF2FF;color:#2F4BBF}
+#s-calendar .muted{color:#5B6270;font-size:13px}
+#s-calendar .row{display:flex;justify-content:space-between;align-items:center}
+#s-calendar .nav{min-width:44px;min-height:44px;border:0;background:transparent;font-size:20px;color:#4A505C;font-family:inherit;cursor:pointer}
+#s-calendar .wd{text-align:center;font-size:12px;color:#5B6270;padding:4px 0}
+#s-calendar .tab{flex:1;display:flex;align-items:center;justify-content:center;min-height:52px;font-size:12px;color:#5B6270}
+#s-calendar .done{background:#EDF2FE;border-color:#C3D3FA}
+#s-calendar .done .badge{background:#D9E4FD;color:#2346B8}
+#s-calendar .plus{flex:1;display:flex;align-items:center;justify-content:center;min-height:52px}
+#s-calendar .plus span{width:44px;height:44px;border-radius:50%;background:#2F5BEA;color:#fff;font-size:26px;line-height:44px;text-align:center}
+#s-add a{color:inherit;text-decoration:none}
+#s-add a:hover{color:#2F5BEA}
+#s-add .muted{color:#5B6270;font-size:13px}
+#s-add .h2{font-size:15px;font-weight:700;margin:0}
+#s-add .btn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;font-size:15px;font-weight:500;font-family:inherit;border:0;cursor:pointer}
+#s-add .primary{background:#2F5BEA;color:#fff}
+#s-add .primary:hover{color:#fff;background:#2549C4}
+#s-add .ghost{background:#fff;border:1px solid #D0D5DD;color:#1B1D22}
+#s-add .item{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #E4E7EC;border-radius:12px;padding:10px 12px}
+#s-add .thumb{width:40px;height:56px;border-radius:6px;background:#E4E7EC;flex-shrink:0}
+#s-add .st{font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px}
+#s-add .mini{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:10px;border:1px solid #D0D5DD;background:#fff;font-size:13px;font-weight:500;font-family:inherit;color:#1B1D22;cursor:pointer}
+#s-add .tab{flex:1;display:flex;align-items:center;justify-content:center;min-height:52px;font-size:12px;color:#5B6270}
+#s-add .plus{flex:1;display:flex;align-items:center;justify-content:center;min-height:52px}
+#s-add .plus span{width:44px;height:44px;border-radius:50%;background:#2F5BEA;color:#fff;font-size:26px;line-height:44px;text-align:center}
+#s-coupons a{color:inherit;text-decoration:none}
+#s-coupons a:hover{color:#2F5BEA}
+#s-coupons .muted{color:#5B6270;font-size:13px}
+#s-coupons .h2{font-size:15px;font-weight:700;margin:0}
+#s-coupons .cp{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:12px}
+#s-coupons .thumb{width:48px;height:48px;border-radius:8px;background:#E4E7EC;flex-shrink:0}
+#s-coupons .dd{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+#s-coupons .sum{display:flex;gap:8px}
+#s-coupons .sum div{flex:1;background:#fff;border:1px solid #E4E7EC;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+#s-coupons summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:44px;cursor:pointer}
+#s-coupons summary::-webkit-details-marker{display:none}
+#s-coupons .chev{width:8px;height:8px;border-right:2px solid #4A505C;border-bottom:2px solid #4A505C;transform:rotate(45deg);margin:0 8px 4px 0;transition:transform .2s}
+#s-coupons details[open] .chev{transform:rotate(225deg);margin-bottom:-4px}
+#s-coupons .list{display:flex;flex-direction:column;gap:8px}
+#s-coupons .tab{flex:1;display:flex;align-items:center;justify-content:center;min-height:52px;font-size:12px;color:#5B6270}
+#s-coupons .plus{flex:1;display:flex;align-items:center;justify-content:center;min-height:52px}
+#s-coupons .plus span{width:44px;height:44px;border-radius:50%;background:#2F5BEA;color:#fff;font-size:26px;line-height:44px;text-align:center}
+#s-places a{color:inherit;text-decoration:none}
+#s-places a:hover{color:#2F5BEA}
+#s-places .muted{color:#5B6270;font-size:13px}
+#s-places .h2{font-size:15px;font-weight:700;margin:0}
+#s-places .pl{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:12px}
+#s-places .thumb{width:52px;height:52px;border-radius:8px;background:#E4E7EC;flex-shrink:0}
+#s-places .dd{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+#s-places .sum{display:flex;gap:8px}
+#s-places .sum div{flex:1;background:#fff;border:1px solid #E4E7EC;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+#s-places summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:44px;cursor:pointer}
+#s-places summary::-webkit-details-marker{display:none}
+#s-places .chev{width:8px;height:8px;border-right:2px solid #4A505C;border-bottom:2px solid #4A505C;transform:rotate(45deg);margin:0 8px 4px 0;transition:transform .2s}
+#s-places details[open] .chev{transform:rotate(225deg);margin-bottom:-4px}
+#s-places .list{display:flex;flex-direction:column;gap:8px}
+#s-places .tab{flex:1;display:flex;align-items:center;justify-content:center;min-height:52px;font-size:12px;color:#5B6270}
+#s-places .plus{flex:1;display:flex;align-items:center;justify-content:center;min-height:52px}
+#s-places .plus span{width:44px;height:44px;border-radius:50%;background:#2F5BEA;color:#fff;font-size:26px;line-height:44px;text-align:center}
+#s-places .pl .chip{flex-shrink:0;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #D0D5DD;background:#fff;font-size:13px;font-weight:500;font-family:inherit;color:#1B1D22;cursor:pointer}
+#s-places .tag{font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;background:#EEF2FF;color:#2F4BBF}
+#s-apptnew a{color:inherit;text-decoration:none}
+#s-apptnew a:hover{color:#2F5BEA}
+#s-apptnew .muted{color:#5B6270;font-size:13px}
+#s-apptnew .btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;font-size:15px;font-weight:500;cursor:pointer}
+#s-apptnew .primary{background:#2F5BEA;color:#fff}
+#s-apptnew .primary:hover{color:#fff;background:#2549C4}
+#s-apptnew .ghost{background:#fff;border:1px solid #D0D5DD;color:#1B1D22}
+#s-apptnew .f{display:flex;flex-direction:column;gap:6px;min-width:0}
+#s-apptnew .f label,#s-apptnew .lab{font-size:13px;font-weight:500;color:#4A505C}
+#s-apptnew .in{font-family:inherit;font-size:15px;min-height:44px;box-sizing:border-box;border:1px solid #D0D5DD;border-radius:10px;padding:0 12px;background:#fff;color:#1B1D22;width:100%}
+#s-apptnew .cats{display:flex;flex-wrap:wrap;gap:8px}
+#s-apptnew .cats input{position:absolute;opacity:0;pointer-events:none}
+#s-apptnew .cats label{min-height:38px;padding:0 14px;display:inline-flex;align-items:center;border-radius:999px;border:1px solid #D0D5DD;background:#fff;font-size:14px;cursor:pointer}
+#s-apptnew .cats input:checked+label{background:#2F5BEA;border-color:#2F5BEA;color:#fff;font-weight:500}
+#s-apptnew .cats input:focus-visible+label{outline:2px solid #2F5BEA;outline-offset:2px}
+#s-apptnew .sec{display:none;flex-direction:column;gap:14px}
+#s-apptnew .np:has(#c-notice:checked) .s-gen,#s-apptnew .np:has(#c-ticket:checked) .s-gen,#s-apptnew .np:has(#c-other:checked) .s-gen,#s-apptnew .np:has(#c-appt:checked) .s-appt,#s-apptnew .np:has(#c-gift:checked) .s-gift,#s-apptnew .np:has(#c-place:checked) .s-place{display:flex}
+#s-apptnew .box{background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+#s-apptnew .tag{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;background:#EEF2FF;color:#2F4BBF;font-size:13px}
+#s-apptnew .reco{display:none;flex-direction:column;gap:10px}
+#s-apptnew .np:has(#saved:checked) .reco{display:flex}
+#s-apptnew .np:has(#saved:checked) .appt-save{display:none}
+#s-apptnew .place{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:12px}
+#s-apptnew .chip{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #D0D5DD;background:#fff;font-size:13px;font-weight:500;font-family:inherit;color:#1B1D22;cursor:pointer;white-space:nowrap}
+#s-apptnew .attach{height:96px;border-radius:12px;border:1px dashed #A9B0BC;background:#fff;font-size:13px;color:#4A505C;font-family:inherit;cursor:pointer}
+#s-apptnew .np-appt .reco{display:none}
+#s-apptnew .np-appt:has(#asaved:checked) .reco{display:flex}
+#s-apptnew .np-appt:has(#asaved:checked) .appt-save{display:none}
+#s-newpost a{color:inherit;text-decoration:none}
+#s-newpost a:hover{color:#2F5BEA}
+#s-newpost .muted{color:#5B6270;font-size:13px}
+#s-newpost .btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;font-size:15px;font-weight:500;cursor:pointer}
+#s-newpost .primary{background:#2F5BEA;color:#fff}
+#s-newpost .primary:hover{color:#fff;background:#2549C4}
+#s-newpost .ghost{background:#fff;border:1px solid #D0D5DD;color:#1B1D22}
+#s-newpost .f{display:flex;flex-direction:column;gap:6px;min-width:0}
+#s-newpost .f label,#s-newpost .lab{font-size:13px;font-weight:500;color:#4A505C}
+#s-newpost .in{font-family:inherit;font-size:15px;min-height:44px;box-sizing:border-box;border:1px solid #D0D5DD;border-radius:10px;padding:0 12px;background:#fff;color:#1B1D22;width:100%}
+#s-newpost .cats{display:flex;flex-wrap:wrap;gap:8px}
+#s-newpost .cats input{position:absolute;opacity:0;pointer-events:none}
+#s-newpost .cats label{min-height:38px;padding:0 14px;display:inline-flex;align-items:center;border-radius:999px;border:1px solid #D0D5DD;background:#fff;font-size:14px;cursor:pointer}
+#s-newpost .cats input:checked+label{background:#2F5BEA;border-color:#2F5BEA;color:#fff;font-weight:500}
+#s-newpost .cats input:focus-visible+label{outline:2px solid #2F5BEA;outline-offset:2px}
+#s-newpost .sec{display:none;flex-direction:column;gap:14px}
+#s-newpost .np:has(#c-notice:checked) .s-gen,#s-newpost .np:has(#c-ticket:checked) .s-gen,#s-newpost .np:has(#c-other:checked) .s-gen,#s-newpost .np:has(#c-appt:checked) .s-appt,#s-newpost .np:has(#c-gift:checked) .s-gift,#s-newpost .np:has(#c-place:checked) .s-place{display:flex}
+#s-newpost .box{background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+#s-newpost .tag{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;background:#EEF2FF;color:#2F4BBF;font-size:13px}
+#s-newpost .reco{display:none;flex-direction:column;gap:10px}
+#s-newpost .np:has(#saved:checked) .reco{display:flex}
+#s-newpost .np:has(#saved:checked) .appt-save{display:none}
+#s-newpost .place{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:12px}
+#s-newpost .chip{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #D0D5DD;background:#fff;font-size:13px;font-weight:500;font-family:inherit;color:#1B1D22;cursor:pointer;white-space:nowrap}
+#s-newpost .attach{height:96px;border-radius:12px;border:1px dashed #A9B0BC;background:#fff;font-size:13px;color:#4A505C;font-family:inherit;cursor:pointer}
+#s-source a{color:inherit;text-decoration:none}
+#s-source a:hover{color:#2F5BEA}
+#s-source .card{background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+#s-source .warn{background:#FFF8E1;border-color:#E9B949}
+#s-source .badge{display:inline-block;font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;background:#EEF2FF;color:#2F4BBF}
+#s-source .muted{color:#5B6270;font-size:13px}
+#s-source .ev{font-size:13px;color:#4A505C;background:#F1F2F4;border-radius:8px;padding:8px 10px}
+#s-source .chip{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #D0D5DD;background:#fff;font-size:13px;font-weight:500;color:#1B1D22;font-family:inherit;cursor:pointer}
+#s-source .btn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;font-size:15px;font-weight:500}
+#s-source .primary{background:#2F5BEA;color:#fff}
+#s-source .primary:hover{color:#fff;background:#2549C4}
+#s-source .ghost{background:#fff;border:1px solid #D0D5DD}
+#s-source .row{display:flex;justify-content:space-between;align-items:center}
+#s-source .foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #EEF0F3;padding-top:8px;font-size:13px}
+#s-source .edbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border-radius:6px;padding:2px 4px;margin:-2px -4px;color:#1B1D22}
+#s-source .edbtn:hover{background:#EAECF0}
+#s-source .edbtn:focus-visible{outline:2px solid #2F5BEA}
+#s-source .edin:focus{outline:2px solid #2F5BEA;outline-offset:0}
+#s-source .edin{font-family:inherit;color:#1B1D22;border:1px solid #2F5BEA;border-radius:8px;padding:6px 8px;width:100%;box-sizing:border-box;background:#fff}
+#s-source summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:36px;cursor:pointer}
+#s-source summary::-webkit-details-marker{display:none}
+#s-source .chev{width:7px;height:7px;border-right:2px solid #4A505C;border-bottom:2px solid #4A505C;transform:rotate(45deg);margin:0 6px 4px 0;transition:transform .2s}
+#s-source details[open] .chev{transform:rotate(225deg);margin-bottom:-4px}
+#s-source .who{border-top:1px solid #EEF0F3;padding-top:2px}
+#s-source .name{display:inline-block;font-size:13px;padding:3px 10px;border-radius:999px;margin:0 4px 4px 0;background:#E6F4EA;color:#1E6B34}
+#s-source .done{background:#EDF2FE;border-color:#C3D3FA}
+#s-source .done .badge{background:#D9E4FD;color:#2346B8}
+#s-source .who-body{display:flex;flex-direction:column;gap:8px;padding-top:8px}
+#s-source .cap label{display:flex;align-items:center;gap:6px;font-size:13px}
+#s-source .cap-in{width:72px;min-height:36px;box-sizing:border-box;border:1px solid #D0D5DD;border-radius:8px;padding:0 8px;font-size:15px;font-family:inherit}
+#s-source .cap{display:flex;flex-direction:column;gap:4px}
+#s-source .who-label{font-size:12px;font-weight:500;color:#5B6270}
+#s-source .nd-name{background:#F2F4F7;color:#5B6270}
+#s-source .card.warn:has(.cf-in:checked){background:#fff;border-color:#E4E7EC}
+#s-source .card.warn:has(.cf-in:checked) .cf-row{display:none !important}
+#s-ticket a{color:inherit;text-decoration:none}
+#s-ticket a:hover{color:#2F5BEA}
+#s-ticket .card{background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+#s-ticket .badge{display:inline-block;font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;background:#EEF2FF;color:#2F4BBF}
+#s-ticket .muted{color:#5B6270;font-size:13px}
+#s-ticket .ev{font-size:13px;color:#4A505C;background:#F1F2F4;border-radius:8px;padding:8px 10px}
+#s-ticket .chip{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #D0D5DD;background:#fff;font-size:13px;font-weight:500;color:#1B1D22;font-family:inherit;cursor:pointer}
+#s-ticket .row{display:flex;justify-content:space-between;align-items:center}
+#s-ticket .foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #EEF0F3;padding-top:8px;font-size:13px}
+#s-ticket .req{display:inline-block;font-size:12px;padding:2px 8px;border-radius:6px;background:#F1F2F4;color:#4A505C}
+#s-ticket .edbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border-radius:6px;padding:2px 4px;margin:-2px -4px;color:#1B1D22}
+#s-ticket .edbtn:hover{background:#EAECF0}
+#s-ticket .edbtn:focus-visible{outline:2px solid #2F5BEA}
+#s-ticket .edin:focus{outline:2px solid #2F5BEA;outline-offset:0}
+#s-ticket .edin{font-family:inherit;color:#1B1D22;border:1px solid #2F5BEA;border-radius:8px;padding:6px 8px;width:100%;box-sizing:border-box;background:#fff}
+#s-ticket .btn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;font-size:15px;font-weight:500}
+#s-ticket .done{background:#EDF2FE;border-color:#C3D3FA}
+#s-ticket .done .badge{background:#D9E4FD;color:#2346B8}
+#s-appt a{color:inherit;text-decoration:none}
+#s-appt a:hover{color:#2F5BEA}
+#s-appt .card{background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+#s-appt .badge{display:inline-block;font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;background:#EEF2FF;color:#2F4BBF}
+#s-appt .muted{color:#5B6270;font-size:13px}
+#s-appt .ev{font-size:13px;color:#4A505C;background:#F1F2F4;border-radius:8px;padding:8px 10px}
+#s-appt .chip{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #D0D5DD;background:#fff;font-size:13px;font-weight:500;color:#1B1D22;font-family:inherit;cursor:pointer}
+#s-appt .row{display:flex;justify-content:space-between;align-items:center}
+#s-appt .foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #EEF0F3;padding-top:8px;font-size:13px}
+#s-appt .req{display:inline-block;font-size:12px;padding:2px 8px;border-radius:6px;background:#F1F2F4;color:#4A505C}
+#s-appt .edbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border-radius:6px;padding:2px 4px;margin:-2px -4px;color:#1B1D22}
+#s-appt .edbtn:hover{background:#EAECF0}
+#s-appt .edbtn:focus-visible{outline:2px solid #2F5BEA}
+#s-appt .edin:focus{outline:2px solid #2F5BEA;outline-offset:0}
+#s-appt .edin{font-family:inherit;color:#1B1D22;border:1px solid #2F5BEA;border-radius:8px;padding:6px 8px;width:100%;box-sizing:border-box;background:#fff}
+#s-appt .btn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;font-size:15px;font-weight:500}
+#s-appt .done{background:#EDF2FE;border-color:#C3D3FA}
+#s-appt .done .badge{background:#D9E4FD;color:#2346B8}
+#s-gift a{color:inherit;text-decoration:none}
+#s-gift a:hover{color:#2F5BEA}
+#s-gift .card{background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+#s-gift .badge{display:inline-block;font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;background:#EEF2FF;color:#2F4BBF}
+#s-gift .muted{color:#5B6270;font-size:13px}
+#s-gift .ev{font-size:13px;color:#4A505C;background:#F1F2F4;border-radius:8px;padding:8px 10px}
+#s-gift .chip{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #D0D5DD;background:#fff;font-size:13px;font-weight:500;color:#1B1D22;font-family:inherit;cursor:pointer}
+#s-gift .row{display:flex;justify-content:space-between;align-items:center}
+#s-gift .foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #EEF0F3;padding-top:8px;font-size:13px}
+#s-gift .req{display:inline-block;font-size:12px;padding:2px 8px;border-radius:6px;background:#F1F2F4;color:#4A505C}
+#s-gift .edbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border-radius:6px;padding:2px 4px;margin:-2px -4px;color:#1B1D22}
+#s-gift .edbtn:hover{background:#EAECF0}
+#s-gift .edbtn:focus-visible{outline:2px solid #2F5BEA}
+#s-gift .edin:focus{outline:2px solid #2F5BEA;outline-offset:0}
+#s-gift .edin{font-family:inherit;color:#1B1D22;border:1px solid #2F5BEA;border-radius:8px;padding:6px 8px;width:100%;box-sizing:border-box;background:#fff}
+#s-gift .btn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;font-size:15px;font-weight:500}
+#s-gift .done{background:#EDF2FE;border-color:#C3D3FA}
+#s-gift .done .badge{background:#D9E4FD;color:#2346B8}
+#s-place a{color:inherit;text-decoration:none}
+#s-place a:hover{color:#2F5BEA}
+#s-place .card{background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+#s-place .badge{display:inline-block;font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;background:#EEF2FF;color:#2F4BBF}
+#s-place .muted{color:#5B6270;font-size:13px}
+#s-place .ev{font-size:13px;color:#4A505C;background:#F1F2F4;border-radius:8px;padding:8px 10px}
+#s-place .chip{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #D0D5DD;background:#fff;font-size:13px;font-weight:500;color:#1B1D22;font-family:inherit;cursor:pointer}
+#s-place .row{display:flex;justify-content:space-between;align-items:center}
+#s-place .foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #EEF0F3;padding-top:8px;font-size:13px}
+#s-place .req{display:inline-block;font-size:12px;padding:2px 8px;border-radius:6px;background:#F1F2F4;color:#4A505C}
+#s-place .edbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border-radius:6px;padding:2px 4px;margin:-2px -4px;color:#1B1D22}
+#s-place .edbtn:hover{background:#EAECF0}
+#s-place .edbtn:focus-visible{outline:2px solid #2F5BEA}
+#s-place .edin:focus{outline:2px solid #2F5BEA;outline-offset:0}
+#s-place .edin{font-family:inherit;color:#1B1D22;border:1px solid #2F5BEA;border-radius:8px;padding:6px 8px;width:100%;box-sizing:border-box;background:#fff}
+#s-place .btn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;font-size:15px;font-weight:500}
+#s-place .done{background:#EDF2FE;border-color:#C3D3FA}
+#s-place .done .badge{background:#D9E4FD;color:#2346B8}
+#s-notice2 a{color:inherit;text-decoration:none}
+#s-notice2 a:hover{color:#2F5BEA}
+#s-notice2 .card{background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+#s-notice2 .warn{background:#FFF8E1;border-color:#E9B949}
+#s-notice2 .badge{display:inline-block;font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;background:#EEF2FF;color:#2F4BBF}
+#s-notice2 .muted{color:#5B6270;font-size:13px}
+#s-notice2 .ev{font-size:13px;color:#4A505C;background:#F1F2F4;border-radius:8px;padding:8px 10px}
+#s-notice2 .chip{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #D0D5DD;background:#fff;font-size:13px;font-weight:500;color:#1B1D22;font-family:inherit;cursor:pointer}
+#s-notice2 .btn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;font-size:15px;font-weight:500}
+#s-notice2 .primary{background:#2F5BEA;color:#fff}
+#s-notice2 .primary:hover{color:#fff;background:#2549C4}
+#s-notice2 .ghost{background:#fff;border:1px solid #D0D5DD}
+#s-notice2 .row{display:flex;justify-content:space-between;align-items:center}
+#s-notice2 .foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #EEF0F3;padding-top:8px;font-size:13px}
+#s-notice2 .edbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border-radius:6px;padding:2px 4px;margin:-2px -4px;color:#1B1D22}
+#s-notice2 .edbtn:hover{background:#EAECF0}
+#s-notice2 .edbtn:focus-visible{outline:2px solid #2F5BEA}
+#s-notice2 .edin:focus{outline:2px solid #2F5BEA;outline-offset:0}
+#s-notice2 .edin{font-family:inherit;color:#1B1D22;border:1px solid #2F5BEA;border-radius:8px;padding:6px 8px;width:100%;box-sizing:border-box;background:#fff}
+#s-notice2 summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:36px;cursor:pointer}
+#s-notice2 summary::-webkit-details-marker{display:none}
+#s-notice2 .chev{width:7px;height:7px;border-right:2px solid #4A505C;border-bottom:2px solid #4A505C;transform:rotate(45deg);margin:0 6px 4px 0;transition:transform .2s}
+#s-notice2 details[open] .chev{transform:rotate(225deg);margin-bottom:-4px}
+#s-notice2 .who{border-top:1px solid #EEF0F3;padding-top:2px}
+#s-notice2 .name{display:inline-block;font-size:13px;padding:3px 10px;border-radius:999px;margin:0 4px 4px 0;background:#E6F4EA;color:#1E6B34}
+#s-notice2 .done{background:#EDF2FE;border-color:#C3D3FA}
+#s-notice2 .done .badge{background:#D9E4FD;color:#2346B8}
+#s-notice2 .caprow{display:flex;flex-direction:column;gap:4px;background:#F8F9FB;border-radius:10px;padding:8px 10px}
+#s-notice2 .caprow label{display:flex;align-items:center;gap:6px;font-size:13px}
+#s-notice2 .cap-pre{width:96px;min-height:36px;box-sizing:border-box;border:1px solid #D0D5DD;border-radius:8px;padding:0 8px;font-size:15px;font-family:inherit;background:#fff}
+#s-notice2 .caphint{font-size:12px;color:#5B6270}
+#s-compare a{color:inherit;text-decoration:none}
+#s-compare a:hover{color:#2F5BEA}
+#s-compare .muted{color:#5B6270;font-size:13px}
+#s-compare .btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;font-size:15px;font-weight:500}
+#s-compare .primary{background:#2F5BEA;color:#fff}
+#s-compare .primary:hover{color:#fff;background:#2549C4}
+#s-compare .ghost{background:#fff;border:1px solid #D0D5DD}
+#s-sheet a{color:inherit;text-decoration:none}
+#s-sheet a:hover{color:#2F5BEA}
+#s-sheet .muted{color:#5B6270;font-size:13px}
+#s-sheet .btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;font-size:15px;font-weight:500}
+#s-sheet .primary{background:#2F5BEA;color:#fff}
+#s-sheet .primary:hover{color:#fff;background:#2549C4}
+#s-sheet .box{background:#F6F7F9;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+#s-sheet .opt{display:flex;gap:10px;align-items:flex-start;border:1px solid #D0D5DD;border-radius:12px;padding:12px 14px;cursor:pointer}
+#s-sheet .opt input{width:20px;height:20px;margin:2px 0 0;accent-color:#2F5BEA}
+#s-sheet .cmp{display:none;flex-direction:column;gap:10px;border:1px solid #E9B949;background:#FFF8E1;border-radius:12px;padding:12px 14px}
+#s-sheet .sheet:has(#inc:checked) .cmp{display:flex}
+#s-sheet .need{display:none;font-size:13px;color:#A8261D;text-align:center}
+#s-sheet .sheet:has(#inc:checked):not(:has(#ok:checked)) .need{display:block}
+#s-sheet .sheet:has(#inc:checked):not(:has(#ok:checked)) .mk{opacity:.4;pointer-events:none}
+#s-edit a{color:inherit;text-decoration:none}
+#s-edit a:hover{color:#2F5BEA}
+#s-edit .muted{color:#5B6270;font-size:13px}
+#s-edit .f{display:flex;flex-direction:column;gap:6px;min-width:0}
+#s-edit .f label{font-size:13px;font-weight:500;color:#4A505C}
+#s-edit .in{font-family:inherit;font-size:15px;min-height:44px;box-sizing:border-box;border:1px solid #D0D5DD;border-radius:10px;padding:0 12px;background:#fff;color:#1B1D22;width:100%}
+#s-edit .btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;font-size:15px;font-weight:500}
+#s-edit .primary{background:#2F5BEA;color:#fff}
+#s-edit .primary:hover{color:#fff;background:#2549C4}
+#s-actionnew a{color:inherit;text-decoration:none}
+#s-actionnew a:hover{color:#2F5BEA}
+#s-actionnew .muted{color:#5B6270;font-size:13px}
+#s-actionnew .f{display:flex;flex-direction:column;gap:6px;min-width:0}
+#s-actionnew .f label{font-size:13px;font-weight:500;color:#4A505C}
+#s-actionnew .in{font-family:inherit;font-size:15px;min-height:44px;box-sizing:border-box;border:1px solid #D0D5DD;border-radius:10px;padding:0 12px;background:#fff;color:#1B1D22;width:100%}
+#s-actionnew .btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;font-size:15px;font-weight:500}
+#s-actionnew .primary{background:#2F5BEA;color:#fff}
+#s-actionnew .primary:hover{color:#fff;background:#2549C4}
+#s-share a{color:inherit;text-decoration:none}
+#s-share a:hover{color:#2F5BEA}
+#s-share .card{background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+#s-share .badge{display:inline-block;font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;background:#EEF2FF;color:#2F4BBF}
+#s-share .muted{color:#5B6270;font-size:13px}
+#s-share .row{display:flex;justify-content:space-between;align-items:center}
+#s-share .chip{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #D0D5DD;background:#fff;font-size:13px;font-weight:500;font-family:inherit;color:#1B1D22;cursor:pointer}
+#s-share .done{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:500;min-height:36px}
+</style>
+</head>
+<body>
+<nav class="side" aria-label="화면 목록">
+<h1>캡처 비서 프로토타입</h1>
+<p>버튼과 카드를 누르면 화면이 넘어가요. 브라우저 뒤로 가기도 돼요. 왼쪽 목록으로 바로 이동할 수도 있어요.</p>
+<a href="#main">대시보드</a><a href="#calendar">캘린더</a><a href="#add">추가하기</a><a href="#coupons">쿠폰 보관함</a><a href="#places">저장 장소</a><a href="#apptnew">약속 등록</a><a href="#newpost">직접 입력 (분석 실패 시)</a><a href="#source">원본 상세</a><a href="#ticket">원본 상세 (티켓)</a><a href="#appt">원본 상세 (약속)</a><a href="#gift">원본 상세 (기프티콘)</a><a href="#place">원본 상세 (장소)</a><a href="#notice2">원본 상세 (공유 전 공지)</a><a href="#compare">계좌번호 원본 대조</a><a href="#sheet">공유하기 전 설정</a><a href="#edit">행동 수정</a><a href="#actionnew">행동 추가</a><a href="#share">공유 열람</a>
+</nav>
+<div class="phone">
+<div class="scroller" id="scroller">
+<section class="screen" id="s-main" data-title="대시보드" hidden>
+<div style="width:390px;min-height:1150px;box-sizing:border-box;background:#F6F7F9;display:flex;flex-direction:column">
+<div style="flex:1;overflow:hidden;padding:20px 16px 12px;display:flex;flex-direction:column;gap:14px">
+<div><div class="muted">12월 2일 수요일 오후 7:30</div><h1 style="margin:2px 0 0;font-size:22px">이번 주 챙길 것</h1></div>
+<div class="pt-push" style="background:#fff;border:1px solid #C3D3FA;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+<div class="pt-push-body" style="display:flex;flex-direction:column;gap:8px">
+<div style="font-size:14px;font-weight:500">알림이 꺼져 있어요</div>
+<div class="muted">마감 전에 알려 드리려면 알림을 켜 주세요. 아이폰은 Safari에서 공유 → 홈 화면에 추가한 뒤 켤 수 있어요.</div>
+<input type="checkbox" id="mailopen" hidden>
+<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="pt-push-on" style="min-height:40px;padding:0 16px;border:0;border-radius:10px;background:#2F5BEA;color:#fff;font-size:14px;font-weight:500;font-family:inherit;cursor:pointer">알림 켜기</button><label for="mailopen" style="font-size:13px;color:#2F5BEA;min-height:40px;display:flex;align-items:center;cursor:pointer">알림을 켤 수 없으면 이메일로 받기</label></div>
+<div class="mailbox" style="flex-direction:column;gap:6px">
+<div style="display:flex;gap:6px"><input type="email" aria-label="이메일 주소" placeholder="이메일 주소" style="flex:1;min-width:0;font-family:inherit;font-size:15px;min-height:40px;box-sizing:border-box;border:1px solid #D0D5DD;border-radius:10px;padding:0 10px"><button class="pt-mail-save" style="min-height:40px;padding:0 14px;border:1px solid #D0D5DD;border-radius:10px;background:#fff;font-size:14px;font-weight:500;font-family:inherit;cursor:pointer">저장</button></div>
+<div class="muted" style="font-size:12px">웹 푸시를 받을 수 없을 때 이 주소로 보내 드려요.</div>
+</div>
+</div>
+<div class="pt-mail-done" hidden><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:13px">이메일(<b class="pt-mail-addr">sm@example.com</b>)로 알림을 받고 있어요</span><button class="pt-push-on" style="min-height:36px;padding:0 12px;border:0;border-radius:10px;background:#2F5BEA;color:#fff;font-size:13px;font-weight:500;font-family:inherit;cursor:pointer;white-space:nowrap">푸시 켜기</button></div></div>
+</div>
+<section class="sec" id="today-sec">
+<div class="row"><h2 class="h2">오늘</h2><span style="display:flex;align-items:center;gap:6px"><span class="muted" id="today-pos"></span><button class="dnav" aria-label="이전 날">‹</button><button class="dnav" aria-label="다음 날">›</button></span></div>
+<div class="sec" id="today-box" role="region" aria-label="오늘부터 7일 일정"><div class="muted" id="today-label"></div><div class="sec" id="today-list"></div></div>
+</section>
+<details open>
+<summary><h2 class="h2">이번 주 일정<span class="cnt">11/30(월)~12/6(일) · 3개</span></h2><span class="chev" aria-hidden="true"></span></summary>
+<div class="sec">
+<a href="#appt" class="card"><div class="row"><span class="badge">약속</span><span class="muted">12/2(수) 19:00</span></div><div style="font-weight:500">민지와 저녁 먹기</div><div class="muted">강남역 · 17:00에 알림</div></a>
+<a href="#ticket" class="card done"><div class="row"><span class="badge">티켓팅</span><span class="muted">12/2(수) 20:00</span></div><div style="font-weight:500">콘서트 티켓 예매하기</div><div class="muted">19:50에 알림 · 오픈 10분 전</div></a>
+<a href="#source" class="card done"><div class="row"><span class="badge">제출</span><span class="muted">12/5(토) 18:00</span></div><div style="font-weight:500">참가 신청하기</div><div class="muted">겨울 캠프 · 12/4 18:00에 알림</div></a>
+</div>
+</details>
+<details open>
+<summary><h2 class="h2">7일 안에 만료되는 쿠폰<span class="cnt">1개</span></h2><span class="chev" aria-hidden="true"></span></summary>
+<div class="sec">
+<a href="#gift" class="card"><div class="row"><span style="font-weight:500">카페 아메리카노 교환권</span><span class="badge" style="background:#FDECEC;color:#A8261D">D-6</span></div><div class="muted">12/8(화) 만료</div></a>
+</div>
+</details>
+<details open>
+<summary><h2 class="h2">공유 중인 공지<span class="cnt">1개</span></h2><span class="chev" aria-hidden="true"></span></summary>
+<div class="sec">
+<a href="#source" class="card"><div style="font-weight:500">겨울 캠프 참가자 모집</div><div class="muted">다음 기한: 참가 신청 12/5(토) 18:00까지</div><div class="muted" style="color:#2F4BBF">완료한 사람 · 신청 18명 · 입금 12명</div></a>
+</div>
+</details>
+</div>
+<nav style="display:flex;border-top:1px solid #E4E7EC;background:#fff;padding-bottom:12px">
+<a href="#" data-noop="1" class="tab" style="color:#2F5BEA;font-weight:700">홈</a>
+<a href="#calendar" class="tab">캘린더</a>
+<a href="#add" class="plus" aria-label="추가하기"><span>+</span></a>
+<a href="#places" class="tab">저장 장소</a>
+<a href="#coupons" class="tab">쿠폰</a>
+</nav>
+</div>
+</section>
+<section class="screen" id="s-calendar" data-title="캘린더" hidden>
+<div style="width:390px;min-height:844px;box-sizing:border-box;background:#F6F7F9;display:flex;flex-direction:column">
+<div style="flex:1;overflow:hidden;padding:16px;display:flex;flex-direction:column;gap:12px">
+<div class="row"><button class="nav" aria-label="이전 달">‹</button><h1 style="margin:0;font-size:20px">2026년 12월</h1><button class="nav" aria-label="다음 달">›</button></div>
+<div style="background:#fff;border:1px solid #E4E7EC;border-radius:16px;padding:10px 8px">
+<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px">
+<div class="wd" style="color:#A8261D">일</div><div class="wd">월</div><div class="wd">화</div><div class="wd">수</div><div class="wd">목</div><div class="wd">금</div><div class="wd">토</div>
+<div id="cal-cells" style="display:contents"></div>
+</div>
+</div>
+<div class="row"><h2 style="margin:0;font-size:15px"><span id="cal-label"></span></h2><span class="muted">점: 할 일 있음 · 노란 점: 확인 필요</span></div>
+<div id="cal-items" style="display:flex;flex-direction:column;gap:8px"></div>
+</div>
+<nav style="display:flex;border-top:1px solid #E4E7EC;background:#fff;padding-bottom:12px">
+<a href="#main" class="tab">홈</a>
+<a href="#" data-noop="1" class="tab" style="color:#2F5BEA;font-weight:700">캘린더</a>
+<a href="#add" class="plus" aria-label="추가하기"><span>+</span></a>
+<a href="#places" class="tab">저장 장소</a>
+<a href="#coupons" class="tab">쿠폰</a>
+</nav>
+</div>
+</section>
+<section class="screen" id="s-add" data-title="추가하기" hidden>
+<div style="width:390px;min-height:1240px;box-sizing:border-box;background:#F6F7F9;display:flex;flex-direction:column">
+<div style="flex:1;padding:20px 16px;display:flex;flex-direction:column;gap:24px">
+<h1 style="margin:0;font-size:22px">추가하기</h1>
+<section style="display:flex;flex-direction:column;gap:10px">
+<h2 class="h2">캡처 올리기</h2>
+<button class="btn ghost" style="border-style:dashed;min-height:72px;flex-direction:column;gap:2px"><span>사진 선택하기</span><span class="muted">한 번에 최대 20장</span></button>
+<div class="muted">4장 중 1장 완료</div>
+<a href="#source" class="item"><div class="thumb"></div><div style="flex:1"><div style="font-size:14px;font-weight:500">겨울 캠프 참가자 모집</div><div class="muted">할 일 4개 · 결과 보기 ›</div></div><span class="st" style="background:#E6F4EA;color:#1E6B34">완료</span></a>
+<div class="item"><div class="thumb"></div><div style="flex:1;font-size:14px">캡처 2</div><span class="st" style="background:#EEF2FF;color:#2F4BBF">분석 중</span></div>
+<div class="item"><div class="thumb"></div><div style="flex:1;font-size:14px">캡처 3</div><span class="st" style="background:#F1F2F4;color:#4A505C">대기</span></div>
+<a href="#newpost" class="item"><div class="thumb"></div><div style="flex:1"><div style="font-size:14px">캡처 4</div><div class="muted" style="color:#A8261D">분석에 실패했어요 · 직접 입력 ›</div></div><span class="st" style="background:#FDECEC;color:#A8261D">실패</span></a>
+</section>
+<section style="display:flex;flex-direction:column;gap:10px">
+<h2 class="h2">텍스트 붙여넣기</h2>
+<label for="paste" class="muted">카톡 공지를 복사해 붙여넣으면 캡처처럼 정리해 드려요</label>
+<textarea id="paste" rows="4" style="font-family:inherit;font-size:14px;line-height:1.6;border:1px solid #D0D5DD;border-radius:12px;padding:12px;resize:none">[겨울 캠프 공지] 신청 기간: ~12/5(토) 18시까지 구글폼 제출…</textarea>
+<button class="btn primary pt-analyze" style="border:0;font-family:inherit;cursor:pointer">분석하기</button>
+<div class="pt-textres" hidden style="display:flex;flex-direction:column;gap:10px">
+<div style="font-size:15px;font-weight:700">정리한 공지</div>
+<a href="#source" class="item"><div class="thumb" style="display:flex;align-items:center;justify-content:center;font-size:11px;color:#4A505C">텍스트</div><div style="flex:1"><div style="font-size:14px;font-weight:500">겨울 캠프 참가자 모집</div><div class="muted">할 일 4개 · 결과 보기 ›</div></div><span class="st" style="background:#E6F4EA;color:#1E6B34">완료</span></a>
+</div>
+</section>
+<section style="display:flex;flex-direction:column;gap:10px">
+<h2 class="h2">약속</h2>
+<a href="#apptnew" class="item" style="padding:14px"><div style="flex:1"><div style="font-size:15px;font-weight:500">약속 직접 등록하기 ›</div><div class="muted">날짜·시간·동네를 적으면 같은 동네 저장 장소를 추천해 드려요</div></div></a>
+</section>
+</div>
+<nav style="display:flex;border-top:1px solid #E4E7EC;background:#fff;padding-bottom:12px">
+<a href="#main" class="tab">홈</a>
+<a href="#calendar" class="tab">캘린더</a>
+<a href="#" data-noop="1" class="plus" aria-label="추가하기"><span style="box-shadow:0 0 0 3px #C3D3FA">+</span></a>
+<a href="#places" class="tab">저장 장소</a>
+<a href="#coupons" class="tab">쿠폰</a>
+</nav>
+</div>
+</section>
+<section class="screen" id="s-coupons" data-title="쿠폰 보관함" hidden>
+<div style="width:390px;min-height:960px;box-sizing:border-box;background:#F6F7F9;display:flex;flex-direction:column">
+<div style="flex:1;padding:20px 16px;display:flex;flex-direction:column;gap:16px">
+<h1 style="margin:0;font-size:22px">쿠폰 보관함</h1>
+<div class="sum"><div><span class="muted">사용 가능</span><b style="font-size:18px">3장</b></div><div><span class="muted">7일 안에 만료</span><b style="font-size:18px;color:#A8261D">1장</b></div><div><span class="muted">이번 달 사용</span><b style="font-size:18px">1장</b></div></div>
+<section class="list">
+<h2 class="h2">사용 가능 · 만료 가까운 순</h2>
+<a href="#gift" class="cp"><div class="thumb"></div><div style="flex:1;min-width:0"><div style="font-weight:500">카페 아메리카노 교환권</div><div class="muted">[카페 이름] · 12/8(화)까지</div></div><span class="dd" style="background:#FDECEC;color:#A8261D">D-6</span></a>
+<a href="#gift" class="cp"><div class="thumb"></div><div style="flex:1;min-width:0"><div style="font-weight:500">편의점 5천원 금액권</div><div class="muted">[편의점 이름] · 12/20(일)까지</div></div><span class="dd" style="background:#EEF2FF;color:#2F4BBF">D-18</span></a>
+<a href="#gift" class="cp"><div class="thumb"></div><div style="flex:1;min-width:0"><div style="font-weight:500">치킨 교환권</div><div class="muted">[브랜드 이름] · 2027-01-15까지</div></div><span class="dd" style="background:#EEF2FF;color:#2F4BBF">D-44</span></a>
+</section>
+<details><summary><h2 class="h2">사용 완료 1장</h2><span class="chev" aria-hidden="true"></span></summary><div class="list"><a href="#gift" class="cp" style="background:#EEF0F3"><div class="thumb" style="opacity:.5"></div><div style="flex:1;min-width:0"><div style="font-weight:500;color:#4A505C">버블티 교환권</div><div class="muted">[브랜드 이름] · 11/28 사용</div></div></a></div></details>
+<details><summary><h2 class="h2">만료됨 1장</h2><span class="chev" aria-hidden="true"></span></summary><div class="list"><a href="#gift" class="cp" style="background:#EEF0F3"><div class="thumb" style="opacity:.5"></div><div style="flex:1;min-width:0"><div style="font-weight:500;color:#4A505C">케이크 교환권</div><div class="muted">[브랜드 이름] · 11/30 만료</div></div></a></div></details>
+</div>
+<nav style="display:flex;border-top:1px solid #E4E7EC;background:#fff;padding-bottom:12px">
+<a href="#main" class="tab">홈</a>
+<a href="#calendar" class="tab">캘린더</a>
+<a href="#add" class="plus" aria-label="추가하기"><span>+</span></a>
+<a href="#places" class="tab">저장 장소</a>
+<a href="#" data-noop="1" class="tab" style="color:#2F5BEA;font-weight:700">쿠폰</a>
+</nav>
+</div>
+</section>
+<section class="screen" id="s-places" data-title="저장 장소" hidden>
+<div style="width:390px;min-height:960px;box-sizing:border-box;background:#F6F7F9;display:flex;flex-direction:column">
+<div style="flex:1;padding:20px 16px;display:flex;flex-direction:column;gap:16px">
+<h1 style="margin:0;font-size:22px">저장 장소</h1>
+<div class="muted">장소 캡처는 동네별로 모여요. 같은 동네에 약속을 등록하면 여기 있는 장소를 추천해 드려요.</div>
+<details open><summary><h2 class="h2"><span class="tag" style="margin-right:6px">성수</span>2곳</h2><span class="chev" aria-hidden="true"></span></summary><div class="list"><div class="pl"><a href="#place" style="display:flex;gap:12px;align-items:center;flex:1;min-width:0"><div class="thumb"></div><div style="flex:1;min-width:0"><div style="font-weight:500">[파스타집 이름]</div><div class="muted">10/14 저장</div></div></a><button class="chip">지도에서 보기</button></div><div class="pl"><a href="#place" style="display:flex;gap:12px;align-items:center;flex:1;min-width:0"><div class="thumb"></div><div style="flex:1;min-width:0"><div style="font-weight:500">[카페 이름]</div><div class="muted">11/2 저장</div></div></a><button class="chip">지도에서 보기</button></div></div></details><details open><summary><h2 class="h2"><span class="tag" style="margin-right:6px">강남</span>1곳</h2><span class="chev" aria-hidden="true"></span></summary><div class="list"><div class="pl"><a href="#place" style="display:flex;gap:12px;align-items:center;flex:1;min-width:0"><div class="thumb"></div><div style="flex:1;min-width:0"><div style="font-weight:500">[고깃집 이름]</div><div class="muted">11/20 저장</div></div></a><button class="chip">지도에서 보기</button></div></div></details><details open><summary><h2 class="h2"><span class="tag" style="margin-right:6px">홍대</span>1곳</h2><span class="chev" aria-hidden="true"></span></summary><div class="list"><div class="pl"><a href="#place" style="display:flex;gap:12px;align-items:center;flex:1;min-width:0"><div class="thumb"></div><div style="flex:1;min-width:0"><div style="font-weight:500">[소품숍 이름]</div><div class="muted">9/27 저장</div></div></a><button class="chip">지도에서 보기</button></div></div></details>
+</div>
+<nav style="display:flex;border-top:1px solid #E4E7EC;background:#fff;padding-bottom:12px">
+<a href="#main" class="tab">홈</a>
+<a href="#calendar" class="tab">캘린더</a>
+<a href="#add" class="plus" aria-label="추가하기"><span>+</span></a>
+<a href="#" data-noop="1" class="tab" style="color:#2F5BEA;font-weight:700">저장 장소</a>
+<a href="#coupons" class="tab">쿠폰</a>
+</nav>
+</div>
+</section>
+<section class="screen" id="s-apptnew" data-title="약속 등록" hidden>
+<div class="np-appt" style="width:390px;min-height:960px;box-sizing:border-box;background:#F6F7F9;padding:16px;display:flex;flex-direction:column;gap:14px">
+<a href="#add" class="pt-back" style="min-height:44px;display:flex;align-items:center;font-size:15px">‹ 뒤로</a>
+<h1 style="margin:0;font-size:22px">약속 등록</h1>
+<div class="muted">날짜·시간·동네를 적으면 같은 동네에 저장해 둔 장소를 바로 추천해 드려요.</div>
+
+<div class="f"><label for="n-title">제목 (선택)</label><input id="n-title" class="in" placeholder="예: 민지와 저녁 · 비우면 '성수에서 약속'"></div>
+<div style="display:flex;gap:10px"><div class="f" style="flex:1"><label for="n-d">날짜</label><input id="n-d" class="in" value="2026-12-06"></div><div class="f" style="flex:1"><label for="n-t">시간</label><input id="n-t" class="in" value="19:00"></div></div>
+<div class="f"><label for="n-area">동네</label><input id="n-area" class="in" value="성수"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="muted" style="align-self:center">저장 장소에 있는 동네</span><span class="tag">성수</span><span class="tag">강남</span><span class="tag">홍대</span></div></div>
+<input type="checkbox" id="asaved" hidden>
+<label for="asaved" class="btn primary appt-save">약속 저장하기</label>
+<div class="reco">
+<div style="background:#EDF2FE;border:1px solid #C3D3FA;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:500;color:#2346B8">약속을 저장했어요 · 12/6(일) 17:00에 알려드려요</div>
+<div style="font-size:15px;font-weight:700">성수에 저장해 둔 장소 2곳</div>
+<div class="place"><div style="width:52px;height:52px;border-radius:8px;background:#E4E7EC;flex-shrink:0"></div><div style="flex:1;min-width:0"><div style="font-weight:500">[파스타집 이름]</div><div class="muted">성수 · 10/14 저장</div></div><button class="chip">지도에서 보기</button></div>
+<div class="place"><div style="width:52px;height:52px;border-radius:8px;background:#E4E7EC;flex-shrink:0"></div><div style="flex:1;min-width:0"><div style="font-weight:500">[카페 이름]</div><div class="muted">성수 · 11/2 저장</div></div><button class="chip">지도에서 보기</button></div>
+<a href="#add" class="btn ghost">확인</a>
+</div>
+
+</div>
+</section>
+<section class="screen" id="s-newpost" data-title="직접 입력 (분석 실패 시)" hidden>
+<div class="np" style="width:390px;min-height:1240px;box-sizing:border-box;background:#F6F7F9;padding:16px;display:flex;flex-direction:column;gap:14px">
+<a href="#add" class="pt-back" style="min-height:44px;display:flex;align-items:center;font-size:15px">‹ 뒤로</a>
+<h1 style="margin:0;font-size:22px">직접 입력하기</h1>
+<div class="np-fromfail"><div style="display:flex;flex-direction:column;gap:8px">
+<div class="muted">분석에 실패한 캡처예요. 원본을 보면서 적어 주세요.</div>
+<button aria-label="원본 이미지 크게 보기" style="height:110px;border-radius:12px;border:1px solid #D0D5DD;background:#E4E7EC;font-size:13px;color:#4A505C;font-family:inherit;cursor:pointer">캡처 4 · 눌러서 크게 보기</button>
+</div></div>
+<div style="display:flex;flex-direction:column;gap:8px"><span class="lab" id="cat-l">종류</span>
+<div class="cats" role="radiogroup" aria-labelledby="cat-l"><input type="radio" name="cat" id="c-notice" checked><label for="c-notice">공지</label><input type="radio" name="cat" id="c-appt"><label for="c-appt">약속</label><input type="radio" name="cat" id="c-gift"><label for="c-gift">기프티콘</label><input type="radio" name="cat" id="c-ticket"><label for="c-ticket">티켓</label><input type="radio" name="cat" id="c-place"><label for="c-place">장소</label><input type="radio" name="cat" id="c-other"><label for="c-other">기타</label></div></div>
+
+<section class="sec s-gen">
+<div class="f"><label for="g-title">제목</label><input id="g-title" class="in" placeholder="예: 동아리 MT 안내"></div>
+<div class="f"><label for="g-sum">설명 (선택)</label><textarea id="g-sum" rows="2" class="in" style="padding:10px 12px;resize:none" placeholder="한두 줄로 적어 주세요"></textarea></div>
+<div class="lab" style="font-size:15px;font-weight:700;color:#1B1D22">해야 할 일</div>
+<div class="box">
+<div class="f"><label for="g-a1">할 일</label><input id="g-a1" class="in" placeholder="예: 참가비 입금하기"></div>
+<div class="f"><label for="g-k1">종류</label><select id="g-k1" class="in"><option>제출·신청 마감</option><option>입금·결제 기한</option><option>환불·취소 마감</option><option>티켓팅</option><option>행사·일정</option><option>기타</option></select></div>
+<div style="display:flex;gap:10px"><div class="f" style="flex:1"><label for="g-d1">날짜</label><input id="g-d1" class="in" placeholder="2026-12-10"></div><div class="f" style="flex:1"><label for="g-h1">시각</label><input id="g-h1" class="in" placeholder="시간 없음"></div></div>
+<label style="display:flex;align-items:center;gap:8px;font-size:14px;min-height:32px"><input type="checkbox"> 종일</label>
+</div>
+<button class="btn ghost" style="font-family:inherit">+ 할 일 추가</button>
+<a href="#add" class="btn primary pt-np-save">저장하기</a>
+</section>
+
+<section class="sec s-appt">
+<div style="display:flex;gap:10px"><div class="f" style="flex:1"><label for="a-d">날짜</label><input id="a-d" class="in" value="2026-12-06"></div><div class="f" style="flex:1"><label for="a-t">시간</label><input id="a-t" class="in" value="19:00"></div></div>
+<div class="f"><label for="a-area">동네</label><input id="a-area" class="in" value="성수"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="muted" style="align-self:center">저장 장소에 있는 동네</span><span class="tag">성수</span><span class="tag">강남</span><span class="tag">홍대</span></div></div>
+<div class="f"><label for="a-title">누구와·무엇 (선택)</label><input id="a-title" class="in" placeholder="예: 민지와 저녁 · 비우면 '성수에서 약속'"></div>
+<input type="checkbox" id="saved" hidden>
+<label for="saved" class="btn primary appt-save">약속 저장하기</label>
+<div class="reco">
+<div style="background:#EDF2FE;border:1px solid #C3D3FA;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:500;color:#2346B8">약속을 저장했어요 · 12/6(일) 17:00에 알려드려요</div>
+<div style="font-size:15px;font-weight:700">성수에 저장해 둔 장소 2곳</div>
+<div class="place"><div style="width:52px;height:52px;border-radius:8px;background:#E4E7EC;flex-shrink:0"></div><div style="flex:1;min-width:0"><div style="font-weight:500">[파스타집 이름]</div><div class="muted">성수 · 10/14 저장</div></div><button class="chip">지도에서 보기</button></div>
+<div class="place"><div style="width:52px;height:52px;border-radius:8px;background:#E4E7EC;flex-shrink:0"></div><div style="flex:1;min-width:0"><div style="font-weight:500">[카페 이름]</div><div class="muted">성수 · 11/2 저장</div></div><button class="chip">지도에서 보기</button></div>
+<a href="#add" class="btn ghost">확인</a>
+</div>
+</section>
+
+<section class="sec s-gift">
+<div class="f"><label for="k-name">상품명</label><input id="k-name" class="in" placeholder="예: 아메리카노 Tall"></div>
+<div class="f"><label for="k-brand">브랜드</label><input id="k-brand" class="in" placeholder="예: [카페 이름]"></div>
+<div class="f"><label for="k-exp">유효기간</label><input id="k-exp" class="in" placeholder="2026-12-31"><div class="muted">만료 3일 전 09:00에 알려드려요</div></div>
+<div class="f"><label for="k-code">쿠폰 코드·바코드 번호 (선택)</label><input id="k-code" class="in" placeholder="복사 버튼으로 바로 쓸 수 있어요"></div>
+<a href="#add" class="btn primary pt-np-save">저장하기</a>
+</section>
+
+<section class="sec s-place">
+<div class="f"><label for="p-name">장소 이름</label><input id="p-name" class="in" placeholder="예: [파스타집 이름]"></div>
+<div class="f"><label for="p-area">동네</label><input id="p-area" class="in" placeholder="예: 성수"><div class="muted">같은 동네에 약속을 잡으면 추천해 드려요</div></div>
+<div class="f"><label for="p-memo">메모 (선택)</label><input id="p-memo" class="in" placeholder="예: 크림 파스타 맛집"></div>
+<a href="#add" class="btn primary pt-np-save">저장하기</a>
+</section>
+</div>
+</section>
+<section class="screen" id="s-source" data-title="원본 상세" hidden>
+<div style="width:390px;min-height:1800px;box-sizing:border-box;background:#F6F7F9;padding:16px;display:flex;flex-direction:column;gap:14px">
+<a href="#main" class="pt-back" style="min-height:44px;display:flex;align-items:center;font-size:15px">‹ 뒤로</a>
+<div style="display:flex;gap:12px">
+<div style="flex:1;display:flex;flex-direction:column;gap:6px"><span class="badge" style="align-self:flex-start">공지</span><h1 style="margin:0"><button class="edbtn pt-ed" data-kind="input" style="font-size:20px;font-weight:700" aria-label="제목 수정"><span class="pt-val">겨울 캠프 참가자 모집</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6270" style="stroke-width:2;flex-shrink:0"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button></h1><div class="muted">컴퓨터공학과 학생회</div></div>
+<button aria-label="원본 이미지 크게 보기" style="width:64px;height:88px;border-radius:8px;border:1px solid #D0D5DD;background:#E4E7EC;font-size:11px;color:#4A505C;font-family:inherit;cursor:pointer">원본 보기</button>
+</div>
+<div style="display:flex"><button class="edbtn pt-ed" data-kind="textarea" style="font-size:14px;line-height:1.6;align-items:flex-start;display:flex;width:100%" aria-label="설명 수정"><span class="pt-val" style="flex:1">12월 20일 겨울 캠프 참가자 모집. 신청 후 참가비 입금 필요.</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6270" style="stroke-width:2;flex-shrink:0"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button></div>
+<div style="background:#FFF8E1;border:1px solid #E9B949;border-radius:10px;padding:10px 12px;font-size:13px;color:#6B4E00">주의: 연도가 없어 2026년으로 추정했어요.</div>
+<div style="background:#fff;border:1px solid #C9D6FB;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+<div style="font-weight:700;font-size:14px;color:#2F4BBF">단톡방에 공유 중</div>
+<div style="display:flex;gap:8px"><button class="chip" style="flex:1;justify-content:center">공유 링크 복사</button><button class="chip">새로고침</button></div>
+</div>
+<div class="alldone" hidden style="background:#EDF2FE;border:1px solid #C3D3FA;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:500;color:#2346B8">할 일을 모두 마쳤어요</div>
+<div class="row"><h2 style="margin:0;font-size:15px">해야 할 일 4개</h2><a href="#actionnew" style="font-size:14px;color:#2F5BEA;min-height:44px;display:flex;align-items:center">+ 행동 추가</a></div>
+<div class="card done">
+<div class="row"><span class="badge">제출</span><span class="muted">12/5(토) 18:00</span></div>
+<div style="font-weight:700">참가 신청하기</div>
+<div class="muted">12/4 18:00에 알림 · 구글폼 작성에 시간이 걸릴 수 있어 하루 전 알림</div>
+<div class="ev">“신청 기간: ~12/5(토) 18시까지 구글폼 제출”</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><a href="#" data-toast="외부 링크가 열려요 (목업)" class="chip">신청서 열기</a><button class="chip">캘린더에 추가</button></div>
+<details class="who"><summary><span class="cap-sum" style="font-size:13px;color:#2F4BBF;font-weight:500">완료 18명</span><span class="chev" aria-hidden="true"></span></summary><div class="who-body"><div class="cap"><label>참여 가능 인원 <input class="cap-in" type="number" min="0" inputmode="numeric" placeholder="선택" aria-label="참여 가능 인원" data-done="18"> 명</label><span class="muted" style="font-size:12px">넣으면 참여/미참여 인원이 보여요</span></div><div class="who-label">완료한 사람</div><div><span class="name">지수</span><span class="name">민호</span><span class="name">서연</span><span class="name">외 15명</span></div></div></details>
+<div class="foot"><label><input type="checkbox" checked> 완료</label><a href="#edit" style="color:#2F5BEA;min-height:32px;display:flex;align-items:center">수정</a></div>
+</div>
+<div class="card">
+<div class="row"><span class="badge">입금</span><span class="muted">12/7(월) 23:59까지</span></div>
+<div style="font-weight:700">참가비 입금하기</div>
+<div class="muted">12/6 23:59에 알림 · 입금은 하루 전 알림</div>
+<div style="font-size:13px">준비: 참가비 30,000원</div>
+<div class="ev">“참가비 3만원은 12/7까지 아래 계좌로 입금해 주세요”</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><a href="#compare" class="chip">계좌번호 복사</a><button class="chip">금액 복사</button><button class="chip">캘린더에 추가</button></div>
+<details class="who"><summary><span class="cap-sum" style="font-size:13px;color:#2F4BBF;font-weight:500">참여 12/25명 · 미참여 13명</span><span class="chev" aria-hidden="true"></span></summary><div class="who-body"><div class="cap"><label>참여 가능 인원 <input class="cap-in" type="number" min="0" inputmode="numeric" placeholder="선택" aria-label="참여 가능 인원" value="25" data-done="12"> 명</label><span class="muted" style="font-size:12px">넣으면 참여/미참여 인원이 보여요</span></div><div class="who-label">완료한 사람</div><div><span class="name">지수</span><span class="name">민호</span><span class="name">서연</span><span class="name">외 9명</span></div><div class="nd"><div class="who-label">안 한 사람 (다른 할 일은 체크함)</div><div><span class="name nd-name">하린</span><span class="name nd-name">지우</span><span class="name nd-name">도윤</span><span class="name nd-name">외 3명</span></div></div></div></details>
+<div class="foot"><label><input type="checkbox"> 완료</label><a href="#edit" style="color:#2F5BEA;min-height:32px;display:flex;align-items:center">수정</a></div>
+</div>
+<div class="card warn">
+<div class="row"><span class="badge">환불</span><span class="muted">12/15(화) 23:59까지</span></div>
+<div style="font-weight:700">환불 신청 마감</div>
+<input type="checkbox" id="cf-refund" class="cf-in" hidden><div class="cf-row" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:12px;font-weight:500;color:#8A6100">확인이 필요해요 · 날짜를 원본과 비교해 주세요</span><label for="cf-refund" style="font-size:12px;font-weight:500;color:#8A6100;text-decoration:underline;cursor:pointer;white-space:nowrap;min-height:32px;display:flex;align-items:center">확인했어요</label></div>
+<div class="muted">12/13 23:59에 알림</div>
+<details class="who"><summary><span class="cap-sum" style="font-size:13px;color:#2F4BBF;font-weight:500">완료 0명</span><span class="chev" aria-hidden="true"></span></summary><div class="who-body"><div class="cap"><label>참여 가능 인원 <input class="cap-in" type="number" min="0" inputmode="numeric" placeholder="선택" aria-label="참여 가능 인원" data-done="0"> 명</label><span class="muted" style="font-size:12px">넣으면 참여/미참여 인원이 보여요</span></div><div class="who-label">완료한 사람</div><div class="muted">아직 없어요</div></div></details>
+<div class="foot"><label><input type="checkbox"> 완료</label><a href="#edit" style="color:#2F5BEA;min-height:32px;display:flex;align-items:center">수정</a></div>
+</div>
+<div class="card">
+<div class="row"><span class="badge">행사</span><span class="muted">12/20(일) 09:00</span></div>
+<div style="font-weight:700">캠프 참석하기</div>
+<div class="muted">12/19 09:00에 알림</div>
+<div style="font-size:13px">장소: 가평 OO 수련원</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip">캘린더에 추가</button><button class="chip">지도에서 보기</button></div>
+<details class="who"><summary><span class="cap-sum" style="font-size:13px;color:#2F4BBF;font-weight:500">완료 0명</span><span class="chev" aria-hidden="true"></span></summary><div class="who-body"><div class="cap"><label>참여 가능 인원 <input class="cap-in" type="number" min="0" inputmode="numeric" placeholder="선택" aria-label="참여 가능 인원" data-done="0"> 명</label><span class="muted" style="font-size:12px">넣으면 참여/미참여 인원이 보여요</span></div><div class="who-label">완료한 사람</div><div class="muted">아직 없어요</div></div></details>
+<div class="foot"><label><input type="checkbox"> 완료</label><a href="#edit" style="color:#2F5BEA;min-height:32px;display:flex;align-items:center">수정</a></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px"><button class="btn pt-del" style="width:100%;color:#A8261D;background:transparent;border:0;font-family:inherit;cursor:pointer">이 공지 삭제</button><div class="pt-confirm" hidden style="background:#fff;border:1px solid #F0B4AE;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px"><div style="font-weight:700">정말 삭제할까요?</div><div class="muted">공유 링크가 더 이상 열리지 않고, 받은 사람들의 체크 기록과 해야 할 일 4개, 알림이 모두 함께 삭제돼요.</div><div style="display:flex;gap:8px"><button class="btn pt-cancel" style="flex:1;background:#fff;border:1px solid #D0D5DD;font-family:inherit;cursor:pointer">취소</button><a href="#main" class="btn pt-go-del" style="flex:1;background:#C4321F;color:#fff">삭제</a></div></div></div>
+</div>
+</section>
+<section class="screen" id="s-ticket" data-title="원본 상세 (티켓)" hidden>
+<div style="width:390px;min-height:844px;box-sizing:border-box;background:#F6F7F9;padding:16px;display:flex;flex-direction:column;gap:14px">
+<a href="#main" class="pt-back" style="min-height:44px;display:flex;align-items:center;font-size:15px">‹ 뒤로</a>
+<div style="display:flex;gap:12px">
+<div style="flex:1;display:flex;flex-direction:column;gap:6px"><span class="badge" style="align-self:flex-start;background:#D9E4FD;color:#2346B8">티켓</span><h1 style="margin:0"><button class="edbtn pt-ed" data-kind="input" style="font-size:20px;font-weight:700" aria-label="제목 수정"><span class="pt-val">콘서트 티켓 예매 오픈</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6270" style="stroke-width:2;flex-shrink:0"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button></h1><div class="muted">[예매처 이름]</div></div>
+<button aria-label="원본 이미지 크게 보기" style="width:64px;height:88px;border-radius:8px;border:1px solid #D0D5DD;background:#E4E7EC;font-size:11px;color:#4A505C;font-family:inherit;cursor:pointer">원본 보기</button>
+</div>
+<div style="display:flex"><button class="edbtn pt-ed" data-kind="textarea" style="font-size:14px;line-height:1.6;align-items:flex-start;display:flex;width:100%" aria-label="설명 수정"><span class="pt-val" style="flex:1">12월 2일 오후 8시 콘서트 티켓 예매 오픈. 선착순 판매.</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6270" style="stroke-width:2;flex-shrink:0"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button></div>
+<div class="alldone" style="background:#EDF2FE;border:1px solid #C3D3FA;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:500;color:#2346B8">할 일을 모두 마쳤어요</div>
+<div class="row"><h2 style="margin:0;font-size:15px">해야 할 일 1개</h2><a href="#actionnew" style="font-size:14px;color:#2F5BEA;min-height:44px;display:flex;align-items:center">+ 행동 추가</a></div>
+<div class="card done">
+<div class="row"><span class="badge">티켓팅</span><span class="muted">12/2(수) 20:00</span></div>
+<div style="font-weight:700">콘서트 티켓 예매하기</div>
+<div class="muted">19:50에 알림 · 정해진 시각에 바로 접속해야 해서 10분 전 알림</div>
+<div><span class="req">선착순</span></div>
+<div class="ev">“티켓 오픈: 12월 2일(수) 오후 8시, 선착순 판매”</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><a href="#" data-toast="외부 링크가 열려요 (목업)" class="chip">예매 링크 열기</a><button class="chip">캘린더에 추가</button></div>
+<div class="foot"><label><input type="checkbox" checked> 완료</label><a href="#edit" style="color:#2F5BEA;min-height:32px;display:flex;align-items:center">수정</a></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px"><button class="btn pt-del" style="width:100%;color:#A8261D;background:transparent;border:0;font-family:inherit;cursor:pointer">이 캡처 삭제</button><div class="pt-confirm" hidden style="background:#fff;border:1px solid #F0B4AE;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px"><div style="font-weight:700">정말 삭제할까요?</div><div class="muted">원본과 해야 할 일 1개, 예약된 알림이 모두 함께 삭제돼요.</div><div style="display:flex;gap:8px"><button class="btn pt-cancel" style="flex:1;background:#fff;border:1px solid #D0D5DD;font-family:inherit;cursor:pointer">취소</button><a href="#main" class="btn pt-go-del" style="flex:1;background:#C4321F;color:#fff">삭제</a></div></div></div>
+</div>
+</section>
+<section class="screen" id="s-appt" data-title="원본 상세 (약속)" hidden>
+<div style="width:390px;min-height:844px;box-sizing:border-box;background:#F6F7F9;padding:16px;display:flex;flex-direction:column;gap:14px">
+<a href="#main" class="pt-back" style="min-height:44px;display:flex;align-items:center;font-size:15px">‹ 뒤로</a>
+<div style="display:flex;gap:12px">
+<div style="flex:1;display:flex;flex-direction:column;gap:6px"><span class="badge" style="align-self:flex-start">대화·약속</span><h1 style="margin:0"><button class="edbtn pt-ed" data-kind="input" style="font-size:20px;font-weight:700" aria-label="제목 수정"><span class="pt-val">민지와 저녁 약속</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6270" style="stroke-width:2;flex-shrink:0"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button></h1><div class="muted">민지 (카톡 대화)</div></div>
+<button aria-label="원본 이미지 크게 보기" style="width:64px;height:88px;border-radius:8px;border:1px solid #D0D5DD;background:#E4E7EC;font-size:11px;color:#4A505C;font-family:inherit;cursor:pointer">원본 보기</button>
+</div>
+<div style="display:flex"><button class="edbtn pt-ed" data-kind="textarea" style="font-size:14px;line-height:1.6;align-items:flex-start;display:flex;width:100%" aria-label="설명 수정"><span class="pt-val" style="flex:1">12월 2일 저녁 7시 강남역에서 민지와 저녁 약속.</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6270" style="stroke-width:2;flex-shrink:0"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button></div>
+<div class="alldone" hidden style="background:#EDF2FE;border:1px solid #C3D3FA;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:500;color:#2346B8">할 일을 모두 마쳤어요</div>
+<div class="row"><h2 style="margin:0;font-size:15px">해야 할 일 1개</h2><a href="#actionnew" style="font-size:14px;color:#2F5BEA;min-height:44px;display:flex;align-items:center">+ 행동 추가</a></div>
+<div class="card">
+<div class="row"><span class="badge">약속</span><span class="muted">12/2(수) 19:00</span></div>
+<div style="font-weight:700">민지와 저녁 먹기</div>
+<div style="font-size:13px">장소: 강남역</div>
+<div class="muted">17:00에 알림 · 약속은 이동 시간을 고려해 2시간 전 알림</div>
+<div class="ev">“수요일 7시에 강남역에서 저녁 먹자!”</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip">캘린더에 추가</button><button class="chip">지도에서 보기</button></div>
+<div class="foot"><label><input type="checkbox"> 완료</label><a href="#edit" style="color:#2F5BEA;min-height:32px;display:flex;align-items:center">수정</a></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px"><button class="btn pt-del" style="width:100%;color:#A8261D;background:transparent;border:0;font-family:inherit;cursor:pointer">이 캡처 삭제</button><div class="pt-confirm" hidden style="background:#fff;border:1px solid #F0B4AE;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px"><div style="font-weight:700">정말 삭제할까요?</div><div class="muted">원본과 해야 할 일 1개, 예약된 알림이 모두 함께 삭제돼요.</div><div style="display:flex;gap:8px"><button class="btn pt-cancel" style="flex:1;background:#fff;border:1px solid #D0D5DD;font-family:inherit;cursor:pointer">취소</button><a href="#main" class="btn pt-go-del" style="flex:1;background:#C4321F;color:#fff">삭제</a></div></div></div>
+</div>
+</section>
+<section class="screen" id="s-gift" data-title="원본 상세 (기프티콘)" hidden>
+<div style="width:390px;min-height:1000px;box-sizing:border-box;background:#F6F7F9;padding:16px;display:flex;flex-direction:column;gap:14px">
+<a href="#main" class="pt-back" style="min-height:44px;display:flex;align-items:center;font-size:15px">‹ 뒤로</a>
+<div style="display:flex;gap:12px">
+<div style="flex:1;display:flex;flex-direction:column;gap:6px"><span class="badge" style="align-self:flex-start">기프티콘</span><h1 style="margin:0"><button class="edbtn pt-ed" data-kind="input" style="font-size:20px;font-weight:700" aria-label="제목 수정"><span class="pt-val">카페 아메리카노 교환권</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6270" style="stroke-width:2;flex-shrink:0"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button></h1><div class="muted">[카페 이름]</div></div>
+<button aria-label="원본 이미지 크게 보기" style="width:64px;height:88px;border-radius:8px;border:1px solid #D0D5DD;background:#E4E7EC;font-size:11px;color:#4A505C;font-family:inherit;cursor:pointer">원본 보기</button>
+</div>
+<div style="display:flex"><button class="edbtn pt-ed" data-kind="textarea" style="font-size:14px;line-height:1.6;align-items:flex-start;display:flex;width:100%" aria-label="설명 수정"><span class="pt-val" style="flex:1">12월 8일까지 쓸 수 있는 아메리카노 교환권.</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6270" style="stroke-width:2;flex-shrink:0"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button></div>
+<div style="background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;align-items:center">
+<div aria-hidden="true" style="width:100%;height:120px;border-radius:10px;background:repeating-linear-gradient(90deg,#1B1D22 0 2px,#fff 2px 5px,#1B1D22 5px 6px,#fff 6px 9px);opacity:.85"></div>
+<div style="font-size:14px;letter-spacing:1px;font-weight:500">0000 0000 0000</div>
+<button class="chip pt-zoom" style="width:100%;justify-content:center">바코드 크게 보기</button>
+</div>
+<div class="alldone" hidden style="background:#EDF2FE;border:1px solid #C3D3FA;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:500;color:#2346B8">할 일을 모두 마쳤어요</div>
+<div class="row"><h2 style="margin:0;font-size:15px">해야 할 일 1개</h2><a href="#actionnew" style="font-size:14px;color:#2F5BEA;min-height:44px;display:flex;align-items:center">+ 행동 추가</a></div>
+<div class="card">
+<div class="row"><span class="badge" style="background:#FDECEC;color:#A8261D">만료</span><span class="muted">12/8(화)까지 · D-6</span></div>
+<div style="font-weight:700">아메리카노 교환권 사용하기</div>
+<div class="muted">12/5 09:00에 알림 · 쿠폰은 만료 3일 전 알림</div>
+<div class="ev">“유효기간: 2026.12.08”</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip">쿠폰 코드 복사</button><button class="chip">캘린더에 추가</button></div>
+<div class="foot"><label><input type="checkbox"> 사용 완료</label><a href="#edit" style="color:#2F5BEA;min-height:32px;display:flex;align-items:center">수정</a></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px"><button class="btn pt-del" style="width:100%;color:#A8261D;background:transparent;border:0;font-family:inherit;cursor:pointer">이 캡처 삭제</button><div class="pt-confirm" hidden style="background:#fff;border:1px solid #F0B4AE;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px"><div style="font-weight:700">정말 삭제할까요?</div><div class="muted">원본과 해야 할 일 1개, 예약된 알림이 모두 함께 삭제돼요.</div><div style="display:flex;gap:8px"><button class="btn pt-cancel" style="flex:1;background:#fff;border:1px solid #D0D5DD;font-family:inherit;cursor:pointer">취소</button><a href="#main" class="btn pt-go-del" style="flex:1;background:#C4321F;color:#fff">삭제</a></div></div></div>
+</div>
+</section>
+<section class="screen" id="s-place" data-title="원본 상세 (장소)" hidden>
+<div style="width:390px;min-height:844px;box-sizing:border-box;background:#F6F7F9;padding:16px;display:flex;flex-direction:column;gap:14px">
+<a href="#places" class="pt-back" style="min-height:44px;display:flex;align-items:center;font-size:15px">‹ 뒤로</a>
+<div style="display:flex;gap:12px">
+<div style="flex:1;display:flex;flex-direction:column;gap:6px"><span class="badge" style="align-self:flex-start">장소</span><h1 style="margin:0"><button class="edbtn pt-ed" data-kind="input" style="font-size:20px;font-weight:700" aria-label="제목 수정"><span class="pt-val">[파스타집 이름]</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6270" style="stroke-width:2;flex-shrink:0"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button></h1><div class="muted"><span style="font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;background:#EEF2FF;color:#2F4BBF">성수</span> · 10/14 저장</div></div>
+<button aria-label="원본 이미지 크게 보기" style="width:64px;height:88px;border-radius:8px;border:1px solid #D0D5DD;background:#E4E7EC;font-size:11px;color:#4A505C;font-family:inherit;cursor:pointer">원본 보기</button>
+</div>
+<div style="display:flex"><button class="edbtn pt-ed" data-kind="textarea" style="font-size:14px;line-height:1.6;align-items:flex-start;display:flex;width:100%" aria-label="설명 수정"><span class="pt-val" style="flex:1">성수동 파스타집. 생면 파스타와 트러플 리조또가 대표 메뉴.</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6270" style="stroke-width:2;flex-shrink:0"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button></div>
+<div class="card">
+<div style="font-size:13px;color:#5B6270">장소</div>
+<div style="font-weight:700">[파스타집 이름]</div>
+<div style="font-size:13px">성수 · [주소]</div>
+<div class="muted">성수에 약속을 등록하면 이 장소를 추천해 드려요</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip">지도에서 보기</button></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px"><button class="btn pt-del" style="width:100%;color:#A8261D;background:transparent;border:0;font-family:inherit;cursor:pointer">이 캡처 삭제</button><div class="pt-confirm" hidden style="background:#fff;border:1px solid #F0B4AE;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px"><div style="font-weight:700">정말 삭제할까요?</div><div class="muted">원본이 삭제되고 저장 장소 목록에서도 빠져요.</div><div style="display:flex;gap:8px"><button class="btn pt-cancel" style="flex:1;background:#fff;border:1px solid #D0D5DD;font-family:inherit;cursor:pointer">취소</button><a href="#main" class="btn pt-go-del" style="flex:1;background:#C4321F;color:#fff">삭제</a></div></div></div>
+</div>
+</section>
+<section class="screen" id="s-notice2" data-title="원본 상세 (공유 전 공지)" hidden>
+<div style="width:390px;min-height:1180px;box-sizing:border-box;background:#F6F7F9;padding:16px;display:flex;flex-direction:column;gap:14px">
+<a href="#main" class="pt-back" style="min-height:44px;display:flex;align-items:center;font-size:15px">‹ 뒤로</a>
+<div style="display:flex;gap:12px">
+<div style="flex:1;display:flex;flex-direction:column;gap:6px"><span class="badge" style="align-self:flex-start">공지</span><h1 style="margin:0"><button class="edbtn pt-ed" data-kind="input" style="font-size:20px;font-weight:700" aria-label="제목 수정"><span class="pt-val">기말 프로젝트 발표 안내</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6270" style="stroke-width:2;flex-shrink:0"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button></h1><div class="muted">[과목명] 조교</div></div>
+<button aria-label="원본 이미지 크게 보기" style="width:64px;height:88px;border-radius:8px;border:1px solid #D0D5DD;background:#E4E7EC;font-size:11px;color:#4A505C;font-family:inherit;cursor:pointer">원본 보기</button>
+</div>
+<div style="display:flex"><button class="edbtn pt-ed" data-kind="textarea" style="font-size:14px;line-height:1.6;align-items:flex-start;display:flex;width:100%" aria-label="설명 수정"><span class="pt-val" style="flex:1">12월 11일 기말 프로젝트 발표. 발표 자료는 12월 9일까지 제출.</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6270" style="stroke-width:2;flex-shrink:0"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button></div>
+<div style="display:flex;flex-direction:column"><a href="#sheet" class="btn primary pt-share" style="width:100%">단톡방에 공유하기</a><div class="pt-shared" hidden><div style="background:#fff;border:1px solid #C9D6FB;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+<div style="font-weight:700;font-size:14px;color:#2F4BBF">단톡방에 공유 중</div>
+<div style="display:flex;gap:8px"><button class="chip" style="flex:1;justify-content:center">공유 링크 복사</button><button class="chip">새로고침</button></div>
+</div></div></div>
+<div class="alldone" hidden style="background:#EDF2FE;border:1px solid #C3D3FA;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:500;color:#2346B8">할 일을 모두 마쳤어요</div>
+<div class="row"><h2 style="margin:0;font-size:15px">해야 할 일 2개</h2><a href="#actionnew" style="font-size:14px;color:#2F5BEA;min-height:44px;display:flex;align-items:center">+ 행동 추가</a></div>
+<div class="card">
+<div class="row"><span class="badge">제출</span><span class="muted">12/9(수) 23:59까지</span></div>
+<div style="font-weight:700">발표 자료 제출하기</div>
+<div class="muted">12/6 23:59에 알림 · 자료 준비에 시간이 걸려 3일 전 알림</div>
+<div style="font-size:13px">준비: 발표 자료 PDF, 선착순 30명</div>
+<div class="ev">“발표 자료는 12월 9일까지 제출 링크로 올려 주세요”</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><a href="#" data-toast="외부 링크가 열려요 (목업)" class="chip">제출 링크 열기</a><button class="chip">캘린더에 추가</button></div>
+<div class="caprow"><label>참여 가능 인원 <input class="cap-pre" type="number" min="1" inputmode="numeric" placeholder="제한 없음" aria-label="참여 가능 인원" value="30"> 명</label></div>
+<div class="pt-shared" hidden><details class="who"><summary><span style="font-size:13px;color:#2F4BBF;font-weight:500">완료 0명</span><span class="chev" aria-hidden="true"></span></summary><div class="muted">아직 없어요</div></details></div>
+<div class="foot"><label><input type="checkbox"> 완료</label><a href="#edit" style="color:#2F5BEA;min-height:32px;display:flex;align-items:center">수정</a></div>
+</div>
+<div class="card">
+<div class="row"><span class="badge">행사</span><span class="muted">12/11(금) 14:00</span></div>
+<div style="font-weight:700">기말 발표 참석하기</div>
+<div class="muted">12/10 14:00에 알림 · 행사는 하루 전 알림</div>
+<div class="ev">“기말 프로젝트 발표는 12월 11일 오후 2시에 진행합니다”</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip">캘린더에 추가</button></div>
+<div class="caprow"><label>참여 가능 인원 <input class="cap-pre" type="number" min="1" inputmode="numeric" placeholder="제한 없음" aria-label="참여 가능 인원"> 명</label><span class="caphint">비워 두면 제한 없음</span></div>
+<div class="pt-shared" hidden><details class="who"><summary><span style="font-size:13px;color:#2F4BBF;font-weight:500">완료 0명</span><span class="chev" aria-hidden="true"></span></summary><div class="muted">아직 없어요</div></details></div>
+<div class="foot"><label><input type="checkbox"> 완료</label><a href="#edit" style="color:#2F5BEA;min-height:32px;display:flex;align-items:center">수정</a></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px"><button class="btn pt-del" style="width:100%;color:#A8261D;background:transparent;border:0;font-family:inherit;cursor:pointer">이 공지 삭제</button><div class="pt-confirm" hidden style="background:#fff;border:1px solid #F0B4AE;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px"><div style="font-weight:700">정말 삭제할까요?</div><div class="muted">원본과 해야 할 일 2개, 예약된 알림이 모두 함께 삭제돼요.</div><div style="display:flex;gap:8px"><button class="btn pt-cancel" style="flex:1;background:#fff;border:1px solid #D0D5DD;font-family:inherit;cursor:pointer">취소</button><a href="#main" class="btn pt-go-del" style="flex:1;background:#C4321F;color:#fff">삭제</a></div></div></div>
+</div>
+</section>
+<section class="screen" id="s-compare" data-title="계좌번호 원본 대조" hidden>
+<div style="width:390px;min-height:844px;box-sizing:border-box;background:#3A3D44;display:flex;flex-direction:column;justify-content:flex-end">
+<div style="background:#fff;border-radius:20px 20px 0 0;padding:20px 16px 28px;display:flex;flex-direction:column;gap:14px">
+<div style="width:40px;height:4px;border-radius:2px;background:#D0D5DD;align-self:center"></div>
+<h1 style="margin:0;font-size:19px">원본과 일치하는지 확인하세요</h1>
+<p class="muted" style="margin:0;line-height:1.6">AI가 이미지에서 읽은 계좌번호예요. 잘못 읽었을 수 있으니 원본과 한 번 비교해 주세요.</p>
+<div style="font-size:12px;font-weight:500;color:#4A505C">원본 이미지 (확대)</div>
+<div style="border:1px solid #D0D5DD;border-radius:12px;background:#F1F2F4;padding:18px 16px;display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.6">
+<span>참가비 3만원은 12/7까지 아래 계좌로 입금해 주세요</span>
+<span style="background:#FFE9A8;padding:2px 4px;border-radius:4px;align-self:flex-start;font-weight:500">제주은행 000-00-000000 학생회</span>
+</div>
+<div style="font-size:12px;font-weight:500;color:#4A505C">복사할 내용</div>
+<div style="border:1px solid #2F5BEA;border-radius:12px;padding:14px 16px;font-size:17px;font-weight:700;letter-spacing:0.5px">제주은행 000-00-000000</div>
+<a href="#source" class="btn primary">원본과 같아요, 복사하기</a>
+<a href="#source" class="btn ghost">닫기</a>
+<div style="align-self:center;background:#1B1D22;color:#fff;font-size:13px;border-radius:999px;padding:8px 16px">복사됐어요</div>
+</div>
+</div>
+</section>
+<section class="screen" id="s-sheet" data-title="공유하기 전 설정" hidden>
+<div style="width:390px;min-height:1000px;box-sizing:border-box;background:#3A3D44;display:flex;flex-direction:column;justify-content:flex-end">
+<div class="sheet" style="background:#fff;border-radius:20px 20px 0 0;padding:20px 16px 28px;display:flex;flex-direction:column;gap:14px">
+<div style="width:40px;height:4px;border-radius:2px;background:#D0D5DD;align-self:center"></div>
+<div><h1 style="margin:0;font-size:19px">단톡방에 공유하기</h1><div class="muted" style="margin-top:4px">겨울 캠프 참가자 모집</div></div>
+<div class="box">
+<div style="font-weight:700;color:#1B1D22">받는 사람에게 보여요</div>
+<div>제목·요약, 할 일 4개와 기한, 실행 버튼(캘린더에 추가 등)</div>
+<div style="font-weight:700;color:#1B1D22;margin-top:4px">보이지 않아요</div>
+<div>원본 이미지, 근거 문장, 주최자</div>
+</div>
+<label class="opt"><input type="checkbox" id="inc"><span><span style="display:block;font-size:15px;font-weight:500">계좌번호도 함께 공유하기</span><span class="muted">받는 사람이 바로 복사할 수 있어요</span></span></label>
+<div class="cmp">
+<div style="font-weight:700;font-size:14px;color:#6B4E00">공유하기 전에 원본과 대조해 주세요</div>
+<div style="font-size:12px;color:#6B4E00">받는 사람 화면에는 원본이 보이지 않아서, 여기서 한 번만 확인하면 돼요.</div>
+<div style="border:1px solid #D0D5DD;border-radius:10px;background:#fff;padding:12px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.6">
+<span class="muted" style="font-size:12px">원본 이미지 (확대)</span>
+<span>참가비 3만원은 12/7까지 아래 계좌로 입금해 주세요</span>
+<span style="background:#FFE9A8;padding:2px 4px;border-radius:4px;align-self:flex-start;font-weight:500">제주은행 000-00-000000 학생회</span>
+</div>
+<div style="font-size:12px;font-weight:500;color:#4A505C">공유될 계좌번호</div>
+<div style="border:1px solid #2F5BEA;background:#fff;border-radius:10px;padding:12px 14px;font-size:16px;font-weight:700">제주은행 000-00-000000</div>
+<label style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:500;min-height:36px;cursor:pointer"><input type="checkbox" id="ok" style="width:20px;height:20px;accent-color:#2F5BEA">원본과 같은 계좌번호인지 확인했어요</label>
+</div>
+<div class="need">계좌번호를 확인해야 링크를 만들 수 있어요</div>
+<a href="#notice2" class="btn primary mk">링크 만들고 복사하기</a>
+<a href="#notice2" class="btn" style="color:#4A505C">취소</a>
+</div>
+</div>
+</section>
+<section class="screen" id="s-edit" data-title="행동 수정" hidden>
+<div style="width:390px;min-height:844px;box-sizing:border-box;background:#F6F7F9;padding:16px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:center"><a href="#source" style="min-height:44px;display:flex;align-items:center;font-size:15px">‹ 취소</a><span style="font-weight:700">행동 수정</span><span style="width:44px"></span></div>
+<div class="f"><label for="t">제목</label><input id="t" class="in" value="참가비 입금하기"></div>
+<div class="f"><label for="k">종류</label><select id="k" class="in"><option>입금·결제 기한</option></select></div>
+<div style="display:flex;gap:10px">
+<div class="f" style="flex:1"><label for="d">날짜</label><input id="d" class="in" value="2026-12-07"></div>
+<div class="f" style="flex:1"><label for="h">시각</label><input id="h" class="in" value="23:59"></div>
+</div>
+<label style="display:flex;align-items:center;gap:8px;font-size:14px;min-height:32px"><input type="checkbox"> 종일 (시간 없음)</label>
+<div class="f"><label for="p">장소</label><input id="p" class="in" placeholder="없음"></div>
+<div class="f">
+<label for="lt-d">알림 시점</label>
+<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input id="lt-d" class="in" type="number" min="0" inputmode="numeric" aria-label="일" style="width:60px;text-align:center" value="1"><span>일</span><input id="lt-h" class="in" type="number" min="0" max="23" inputmode="numeric" aria-label="시간" style="width:60px;text-align:center" value="0"><span>시간</span><input id="lt-m" class="in" type="number" min="0" max="59" inputmode="numeric" aria-label="분" style="width:60px;text-align:center" value="0"><span>분 전</span><span id="lt-auto" style="font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;background:#EEF2FF;color:#2F4BBF">자동</span></div>
+<div id="lt-prev" style="font-size:14px;font-weight:500;color:#2F4BBF"></div>
+<button id="lt-reset" hidden style="align-self:flex-start;min-height:36px;border:0;background:transparent;color:#2F5BEA;font-size:13px;font-family:inherit;cursor:pointer;padding:0">자동으로 되돌리기 (1일 전)</button>
+</div>
+<div style="background:#EEF2FF;border-radius:10px;padding:10px 12px;font-size:13px;color:#2F4BBF">날짜나 종류를 바꾸면 알림 시각이 다시 계산돼요.</div>
+<div style="flex:1"></div>
+<a href="#source" class="btn primary">저장</a>
+<a href="#source" class="btn" style="color:#A8261D">이 행동 삭제</a>
+</div>
+</section>
+<section class="screen" id="s-actionnew" data-title="행동 추가" hidden>
+<div style="width:390px;min-height:844px;box-sizing:border-box;background:#F6F7F9;padding:16px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:center"><a href="#source" style="min-height:44px;display:flex;align-items:center;font-size:15px">‹ 취소</a><span style="font-weight:700">행동 추가</span><span style="width:44px"></span></div>
+<div class="f"><label for="at">제목</label><input id="at" class="in" placeholder="예: 보증금 환불 신청하기"></div>
+<div class="f"><label for="ak">종류</label><select id="ak" class="in"><option>제출 기한</option><option>입금·결제 기한</option><option>환불 기한</option><option>티켓팅 오픈</option><option>행사·일정</option><option>약속</option><option>만료</option><option>기타</option></select></div>
+<div style="display:flex;gap:10px">
+<div class="f" style="flex:1"><label for="ad">날짜</label><input id="ad" class="in" type="date"></div>
+<div class="f" style="flex:1"><label for="ah">시각</label><input id="ah" class="in" type="time"></div>
+</div>
+<label style="display:flex;align-items:center;gap:8px;font-size:14px;min-height:32px"><input type="checkbox"> 종일 (시간 없음)</label>
+<div class="f"><label for="ap">장소</label><input id="ap" class="in" placeholder="없으면 비워 두세요"></div>
+<div class="f">
+<label for="an">알림 시점</label>
+<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input id="an" class="in" type="number" min="0" inputMode="numeric" aria-label="일" style="width:60px;text-align:center" value="3"><span>일</span><input class="in" type="number" min="0" max="23" inputMode="numeric" aria-label="시간" style="width:60px;text-align:center" value="0"><span>시간</span><input class="in" type="number" min="0" max="59" inputMode="numeric" aria-label="분" style="width:60px;text-align:center" value="0"><span>분 전</span><span style="font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;background:#EEF2FF;color:#2F4BBF">자동</span></div>
+<div class="muted" style="font-size:13px;color:#5B6270">종류를 고르면 알림 시점이 자동으로 정해져요. 바꿀 수도 있어요.</div>
+</div>
+<div style="flex:1"></div>
+<a href="#source" class="btn primary">추가하기</a>
+</div>
+</section>
+<section class="screen" id="s-share" data-title="공유 열람" hidden>
+<div style="width:390px;min-height:844px;box-sizing:border-box;background:#F6F7F9;padding:20px 16px;display:flex;flex-direction:column;gap:12px">
+<div class="muted">공유된 공지 · 로그인 없이 볼 수 있어요</div>
+<h1 style="margin:0;font-size:20px">겨울 캠프 참가자 모집</h1>
+<p style="margin:0;font-size:14px;line-height:1.6">12월 20일 겨울 캠프 참가자 모집. 신청 후 참가비 입금 필요.</p>
+<div style="display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid #E4E7EC;border-radius:12px;padding:12px">
+<label for="nick" style="font-size:13px;font-weight:500">닉네임을 입력하고 한 일을 체크하세요</label>
+<input id="nick" value="하늘" style="font-family:inherit;font-size:15px;min-height:44px;box-sizing:border-box;border:1px solid #D0D5DD;border-radius:10px;padding:0 12px">
+</div>
+<div class="card">
+<div class="row"><span class="badge">제출</span><span class="muted">12/5(토) 18:00</span></div>
+<div style="font-weight:700">참가 신청하기</div>
+<div style="display:flex;gap:6px"><a href="#" data-toast="외부 링크가 열려요 (목업)" class="chip">신청서 열기</a><button class="chip">캘린더에 추가</button></div>
+<label class="done"><input type="checkbox" checked> 완료했어요</label>
+</div>
+<div class="card">
+<div class="row"><span class="badge">입금</span><span class="muted">12/7(월)까지</span></div>
+<div style="font-weight:700">참가비 입금하기</div>
+<div class="muted">참가비 30,000원</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="chip">계좌번호 복사</button><button class="chip">캘린더에 추가</button></div>
+<label class="done"><input type="checkbox"> 완료했어요</label>
+</div>
+<div class="card">
+<div class="row"><span class="badge">행사</span><span class="muted">12/20(일) 09:00</span></div>
+<div style="font-weight:700">캠프 참석하기</div>
+<label class="done"><input type="checkbox"> 완료했어요</label>
+</div>
+<div class="card"><div class="row"><span style="font-weight:700">환불 신청 마감</span><span class="muted">12/15(화)까지</span></div></div>
+</div>
+</section>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+</div>
+<script>
+(function(){
+var toastEl=document.getElementById('toast'), timer;
+function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(timer);timer=setTimeout(function(){toastEl.classList.remove('show')},1600);}
+var curId=null, prevId=null, navDepth=0;
+function show(){
+  var id=(location.hash||'#main').slice(1);
+  if(!document.getElementById('s-'+id)) id='main';
+  if(id==='add' && curId!=='source'){var tr=document.querySelector('#s-add .pt-textres'); if(tr) tr.hidden=true;}
+  if(curId!==null && curId!==id) navDepth++;
+  prevId=curId; curId=id;
+  if(id==='newpost'||id==='apptnew'){document.querySelectorAll('#s-'+id+' input[type=checkbox][hidden]').forEach(function(sv){sv.checked=false});}
+  document.querySelectorAll('.screen').forEach(function(s){s.hidden=s.id!=='s-'+id;});
+  document.querySelectorAll('.side a').forEach(function(a){a.classList.toggle('on',a.getAttribute('href')==='#'+id);});
+  document.getElementById('scroller').scrollTop=0;
+}
+var backHome={place:'places'};
+function goBack(){ if(navDepth>0){navDepth-=2;history.back();} else {location.hash='#'+(backHome[curId]||'main');} }
+window.addEventListener('hashchange',show);
+document.addEventListener('click',function(e){
+  var el=e.target.closest('a,button'); if(!el) return;
+  if(el.classList.contains('pt-back')){e.preventDefault(); goBack(); return;}
+  if(el.classList.contains('pt-np-save')){e.preventDefault();
+    if(true){var fi=[...document.querySelectorAll('#s-add a.item')].find(function(x){return x.textContent.indexOf('캡처 4')>-1});
+      if(fi){fi.querySelector('.st').textContent='완료';fi.querySelector('.st').style.cssText='background:#E6F4EA;color:#1E6B34';var mm=fi.querySelector('.muted');mm.textContent='직접 입력해서 저장했어요 · 결과 보기 ›';mm.style.color='';fi.setAttribute('href','#source');}
+      goBack();}
+    setTimeout(function(){toast('저장했어요')},50);return;}
+  if(el.classList.contains('pt-analyze')){e.preventDefault();var r=el.closest('.screen').querySelector('.pt-textres');var st=r.querySelector('.st');st.textContent='분석 중';st.style.cssText='background:#EEF2FF;color:#2F4BBF';r.querySelector('.item .muted').textContent='분석하고 있어요';r.hidden=false;
+    setTimeout(function(){st.textContent='완료';st.style.cssText='background:#E6F4EA;color:#1E6B34';r.querySelector('.item .muted').textContent='할 일 4개 · 결과 보기 ›';},1000);return;}
+  if(el.classList.contains('pt-mail-save')){e.preventDefault();var pb=el.closest('.pt-push');var v=pb.querySelector('input[type=email]').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){toast('이메일 주소를 확인해 주세요');return;}pb.querySelector('.pt-mail-addr').textContent=v;pb.querySelector('.pt-push-body').hidden=true;pb.querySelector('.pt-mail-done').hidden=false;toast('이메일로 알림을 보내 드릴게요');return;}
+  if(el.classList.contains('pt-push-on')){e.preventDefault();el.closest('.pt-push').hidden=true;toast('알림을 켰어요');return;}
+  if(el.classList.contains('pt-zoom')){e.preventDefault();toast('바코드를 화면 가득 보여줘요 (목업)');return;}
+  if(el.getAttribute('data-noop')){e.preventDefault();return;}
+  if(el.classList.contains('pt-share')){return;}
+  if(el.classList.contains('mk')&&el.closest('#s-sheet')){e.preventDefault();var n2=document.getElementById('s-notice2');n2.querySelectorAll('.pt-shared').forEach(function(x){x.hidden=false});var sb=n2.querySelector('.pt-share');if(sb)sb.hidden=true;goBack();setTimeout(function(){toast('공유 링크를 만들고 복사했어요')},50);return;}
+  if(el.tagName==='A'&&(el.closest('#s-edit,#s-actionnew,#s-compare,#s-sheet')||(el.closest('#s-apptnew,#s-newpost')&&el.textContent.trim()==='확인'))){e.preventDefault();var lb=el.textContent.trim();goBack();
+    var m=lb==='추가하기'?'행동을 추가했어요':lb==='저장'?'저장했어요':lb.indexOf('삭제')>-1?'행동을 삭제했어요':lb.indexOf('복사하기')>-1?'복사됐어요':'';if(m)setTimeout(function(){toast(m)},50);return;}
+  if(el.classList.contains('pt-ed')){e.preventDefault();startEdit(el);return;}
+  if(el.classList.contains('pt-del')){e.preventDefault();el.hidden=true;el.nextElementSibling.hidden=false;return;}
+  if(el.classList.contains('pt-cancel')){e.preventDefault();var box=el.closest('.pt-confirm');box.hidden=true;box.previousElementSibling.hidden=false;return;}
+  if(el.classList.contains('pt-go-del')){e.preventDefault();var bx=el.closest('.pt-confirm');bx.hidden=true;bx.previousElementSibling.hidden=false;goBack();setTimeout(function(){toast('삭제했어요 (목업)')},50);return;}
+  var t=el.getAttribute('data-toast');
+  if(t){e.preventDefault();toast(t);return;}
+  var label=el.textContent.trim();
+  if(el.tagName==='BUTTON'&&el.closest('.cal-day')) return;
+  var al=el.getAttribute('aria-label');
+  if(al==='이전 날'||al==='다음 날'){e.preventDefault();goDay(dayIdx+(al==='다음 날'?1:-1));return;}
+  if(el.tagName==='BUTTON'){
+    e.preventDefault();
+    if(label.indexOf('복사')>-1) toast('복사됐어요');
+    else if(label.indexOf('캘린더에 추가')>-1) toast('캘린더 앱으로 일정을 보내요 (목업)');
+    else if(label.indexOf('지도')>-1) toast('지도 앱에서 검색해요 (목업)');
+    else if(label.indexOf('새로고침')>-1) toast('최신 현황으로 바꿨어요');
+    else if(label.indexOf('사진 선택')>-1) toast('사진 선택 창이 열려요 (목업)');
+    else if(label.indexOf('원본 보기')>-1||el.getAttribute('aria-label')==='원본 이미지 크게 보기') toast('원본 이미지를 크게 보여줘요 (목업)');
+    else if(el.getAttribute('aria-label')==='이전 달'||el.getAttribute('aria-label')==='다음 달') toast('목업에는 12월만 있어요');
+    return;
+  }
+  if(label.indexOf('복사하기')>-1) setTimeout(function(){toast('복사됐어요')},50);
+  if(label==='약속 등록하기'){e.preventDefault();toast('약속을 등록했어요');}
+});
+// 캘린더
+var ev={
+ 2:[{type:'약속',title:'민지와 저녁 먹기',time:'19:00',sub:'강남역 · 17:00에 알림',past:true,go:'appt'},{type:'티켓팅',title:'콘서트 티켓 예매하기',time:'20:00',sub:'19:50에 알림 · 오픈 10분 전',go:'ticket',done:true}],
+ 5:[{type:'제출',title:'참가 신청하기',time:'18:00',sub:'겨울 캠프 · 12/4 18:00에 알림',done:true}],
+ 7:[{type:'입금',title:'참가비 입금하기',time:'23:59',sub:'겨울 캠프 · 12/6 23:59에 알림'}],
+ 8:[{type:'만료',title:'카페 아메리카노 교환권',time:'종일',sub:'쿠폰 만료일',go:'gift'}],
+ 9:[{type:'제출',title:'발표 자료 제출하기',time:'23:59',sub:'기말 프로젝트 · 12/6 23:59에 알림',go:'notice2'}],
+ 11:[{type:'행사',title:'기말 발표 참석하기',time:'14:00',sub:'기말 프로젝트 · 12/10 14:00에 알림',go:'notice2'}],
+ 15:[{type:'환불',title:'환불 신청 마감',time:'23:59',sub:'겨울 캠프 · 12/13 23:59에 알림'}],
+ 20:[{type:'행사',title:'캠프 참석하기',time:'09:00',sub:'겨울 캠프 · 12/19 09:00에 알림'}]
+};
+var names=['일','월','화','수','목','금','토'], sel=2;
+function renderCal(){
+  var cells=document.getElementById('cal-cells'), html='';
+  for(var i=0;i<35;i++){
+    var d=i-1;
+    if(d<1||d>31){html+='<div></div>';continue;}
+    var list=ev[d], isSel=d===sel, isToday=d===2, warn=list&&list.some(function(x){return x.warn});
+    var bg=isSel?'#2F5BEA':isToday?'#EEF2FF':'transparent';
+    var col=isSel?'#fff':isToday?'#2F4BBF':(i%7===0?'#A8261D':'#1B1D22');
+    var dot=!list?'transparent':isSel?'#fff':warn?'#C98A00':'#2F5BEA';
+    html+='<button class="cal-day" data-d="'+d+'" aria-label="12월 '+d+'일'+(list?', 할 일 '+list.length+'개':'')+'" style="min-height:44px;width:100%;border:0;border-radius:10px;font-family:inherit;font-size:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:'+bg+';color:'+col+';font-weight:'+(isSel||isToday?700:400)+'"><span>'+d+'</span><span style="width:5px;height:5px;border-radius:50%;background:'+dot+'"></span></button>';
+  }
+  cells.innerHTML=html;
+  document.getElementById('cal-label').textContent='12월 '+sel+'일 ('+names[(sel+1)%7]+')';
+  var items=ev[sel]||[], out='';
+  items.forEach(function(x){
+    out+='<a href="#'+(x.go||'source')+'" class="card'+(x.done?' done':x.warn?' warn':'')+'"><div class="row"><span class="badge">'+x.type+'</span><span class="muted">'+x.time+'</span></div><div style="font-weight:500">'+x.title+'</div><div class="muted">'+x.sub+'</div></a>';
+  });
+  if(!items.length) out='<div class="muted" style="text-align:center;padding:16px 0">이날은 할 일이 없어요</div>';
+  document.getElementById('cal-items').innerHTML=out;
+}
+document.getElementById('cal-cells').addEventListener('click',function(e){
+  var b=e.target.closest('.cal-day'); if(!b) return; sel=+b.getAttribute('data-d'); renderCal();
+});
+function startEdit(btn){
+  var span=btn.querySelector('.pt-val'), ta=btn.getAttribute('data-kind')==='textarea';
+  var inp=document.createElement(ta?'textarea':'input'); inp.className='edin'; inp.value=span.textContent;
+  inp.setAttribute('aria-label',btn.getAttribute('aria-label'));
+  inp.style.cssText=ta?'font-size:14px;line-height:1.6;resize:none':'font-size:18px;font-weight:700'; if(ta) inp.rows=3;
+  btn.hidden=true; btn.parentNode.insertBefore(inp,btn.nextSibling); inp.focus();
+  var done=false; function finish(save){ if(done) return; done=true; var v=inp.value.trim(); if(save&&v){span.textContent=v; toast('저장했어요');} inp.remove(); btn.hidden=false; btn.focus(); }
+  inp.addEventListener('blur',function(){finish(true)});
+  inp.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!ta){e.preventDefault();finish(true);} if(e.key==='Escape'){finish(false);} });
+}
+// 알림 시점
+function ltUpdate(){
+  var D=document.getElementById('lt-d'),H=document.getElementById('lt-h'),M=document.getElementById('lt-m'); if(!D) return;
+  var d=Number(D.value),h=Number(H.value),mi=Number(M.value);
+  var valid=[D.value,H.value,M.value].every(function(v){return v!==''&&!isNaN(Number(v))&&Number(v)>=0})&&h<=23&&mi<=59;
+  var total=valid?d*1440+h*60+mi:0, base=new Date(2026,11,7,23,59), now=new Date(2026,11,2,19,30);
+  var at=new Date(base.getTime()-total*60000), wd=['일','월','화','수','목','금','토'], p2=function(x){return String(x).padStart(2,'0')};
+  var auto=valid&&total===1440, bad=!valid||at<now, pv=document.getElementById('lt-prev');
+  pv.textContent=!valid?'시간은 0~23, 분은 0~59로 적어 주세요.':at<now?'이미 지난 시각이에요. 더 짧게 바꿔 주세요.':(at.getMonth()+1)+'/'+at.getDate()+'('+wd[at.getDay()]+') '+p2(at.getHours())+':'+p2(at.getMinutes())+'에 알려드려요';
+  pv.style.color=bad?'#A8261D':'#2F4BBF';
+  document.getElementById('lt-auto').hidden=!auto; document.getElementById('lt-reset').hidden=auto;
+}
+['input','change'].forEach(function(ev){document.addEventListener(ev,function(e){if(/^lt-[dhm]$/.test(e.target.id))ltUpdate();});});
+document.addEventListener('click',function(e){if(e.target.id==='lt-reset'){document.getElementById('lt-d').value=1;document.getElementById('lt-h').value=0;document.getElementById('lt-m').value=0;ltUpdate();}},true);
+ltUpdate();
+// 완료 체크
+document.addEventListener('change',function(e){
+  var cb=e.target; if(cb.type!=='checkbox'||!cb.closest('.foot')) return;
+  var card=cb.closest('.card'); card.classList.toggle('done',cb.checked);
+  var sc=cb.closest('.screen'), boxes=sc.querySelectorAll('.card .foot input[type=checkbox]'), all=[...boxes].every(function(b){return b.checked});
+  var ban=sc.querySelector('.alldone'); if(ban) ban.hidden=!all;
+});
+// 오늘 칸
+var red='background:#FDECEC;color:#A8261D';
+var days=[
+ {label:'오늘 · 12/2(수)',items:[{type:'약속',time:'19:00',title:'민지와 저녁 먹기',sub:'강남역 · 17:00에 알림',past:true,go:'appt'},{type:'티켓팅',time:'20:00',title:'콘서트 티켓 예매하기',sub:'19:50에 알림 · 오픈 10분 전',go:'ticket',done:true}]},
+ {label:'내일 · 12/3(목)',items:[]},{label:'12/4(금)',items:[]},
+ {label:'12/5(토)',items:[{type:'제출',time:'18:00',title:'참가 신청하기',sub:'겨울 캠프 · 12/4 18:00에 알림',done:true}]},
+ {label:'12/6(일)',items:[]},
+ {label:'12/7(월)',items:[{type:'입금',time:'23:59',title:'참가비 입금하기',sub:'겨울 캠프 · 12/6 23:59에 알림'}]},
+ {label:'12/8(화)',items:[{type:'만료',time:'종일',title:'카페 아메리카노 교환권',sub:'쿠폰 만료일',bs:red,go:'gift'}]},
+ {label:'12/9(수)',items:[{type:'제출',time:'23:59',title:'발표 자료 제출하기',sub:'기말 프로젝트 · 12/6 23:59에 알림',go:'notice2'}]}];
+var dayIdx=0;
+function goDay(n){
+  dayIdx=Math.max(0,Math.min(days.length-1,n)); var d=days[dayIdx];
+  var lab=document.getElementById('today-label'); lab.textContent=d.label;
+  lab.style.cssText='font-weight:500;color:'+(dayIdx===0?'#2F4BBF':'#4A505C');
+  document.getElementById('today-pos').textContent=(dayIdx+1)+' / '+days.length;
+  var h='';
+  d.items.forEach(function(x){h+='<a href="#'+(x.go||'source')+'" class="card'+(x.past?' past':x.done?' done':'')+'"><div class="row"><span class="badge" style="'+((x.past||x.done)?'':(x.bs||''))+'">'+x.type+'</span><span class="muted">'+x.time+'</span></div><div style="font-weight:500">'+x.title+'</div><div class="muted">'+x.sub+'</div></a>';});
+  if(!d.items.length) h='<div class="empty">일정이 없어요</div>';
+  document.getElementById('today-list').innerHTML=h;
+  var bs=document.querySelectorAll('#s-main .dnav'); bs[0].disabled=dayIdx===0; bs[1].disabled=dayIdx===days.length-1;
+}
+var tx=0, box=document.getElementById('today-box');
+box.addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});
+box.addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-tx;if(dx<-40)goDay(dayIdx+1);else if(dx>40)goDay(dayIdx-1);});
+goDay(0);
+renderCal(); show();
+})();
+
+document.addEventListener('input',function(e){var el=e.target;if(!el.classList||!el.classList.contains('cap-in'))return;
+  var d=+el.dataset.done||0,c=parseInt(el.value,10),box=el.closest('details'),sum=box.querySelector('.cap-sum'),nd=box.querySelector('.nd');
+  if(c>0){sum.textContent='참여 '+d+'/'+c+'명 · 미참여 '+Math.max(c-d,0)+'명';if(nd)nd.hidden=false;}
+  else{sum.textContent='완료 '+d+'명';if(nd)nd.hidden=true;}
+});
+</script>
+</body>
+</html>
