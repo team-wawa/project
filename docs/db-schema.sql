@@ -23,6 +23,7 @@ create table captures (
 create table actions (
   id uuid primary key default gen_random_uuid(),
   capture_id uuid not null references captures(id) on delete cascade,
+  user_id uuid,                          -- 소유자. captures.user_id와 같은 값 (조회·본인 확인을 단순하게)
   action_type text not null,             -- submission, payment, refund, ticketing, event, appointment, expiry, visit, other
   title text not null,
   datetime timestamptz,                  -- 날짜 없으면 null
@@ -34,7 +35,10 @@ create table actions (
   lead_time_reason text,
   quick_actions jsonb not null default '[]',
   requirements jsonb not null default '[]',
-  is_done boolean not null default false, -- 오늘 할 일 체크박스
+  status text not null default 'todo',  -- todo(할 일) / done(완료). done이면 알림 안 보냄
+  notify_at timestamptz,                 -- 알림 보낼 시각 = datetime − lead_time_minutes (날짜 없으면 null)
+  notified_at timestamptz,               -- 알림 보낸 시각 (null이면 아직 안 보냄)
+  edited_by_user boolean not null default false, -- 사용자가 직접 수정했는지
   created_at timestamptz not null default now()
 );
 
