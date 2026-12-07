@@ -27,8 +27,13 @@ def _get_client():
     return _client
 
 
-def save_capture(image_bytes: bytes, mime_type: str, result: dict) -> str:
-    """원본 이미지와 분석 결과를 저장하고, 저장된 캡처의 id 를 돌려준다."""
+def save_capture(
+    image_bytes: bytes, mime_type: str, result: dict, ai_raw: dict | None = None
+) -> str:
+    """원본 이미지와 분석 결과를 저장하고, 저장된 캡처의 id 를 돌려준다.
+
+    ai_raw: 후처리 전 AI 원본 응답 (디버깅·정확도 평가용으로 그대로 저장)
+    """
     client = _get_client()
     capture_id = str(uuid.uuid4())
 
@@ -43,6 +48,7 @@ def save_capture(image_bytes: bytes, mime_type: str, result: dict) -> str:
     client.table("captures").insert(
         {
             "id": capture_id,
+            "input_type": "image",
             "image_path": image_path,
             "category": source.get("category"),
             "title": source.get("title"),
@@ -50,6 +56,7 @@ def save_capture(image_bytes: bytes, mime_type: str, result: dict) -> str:
             "organizer": source.get("organizer"),
             "area_tag": source.get("area_tag"),
             "warnings": result.get("warnings", []),
+            "ai_raw": ai_raw,
         }
     ).execute()
 

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
 from app import config
-from app.services.ai import analyze_image
+from app.services.ai import AI_RAW_KEY, analyze_image
 from app.services.db import save_capture
 
 router = APIRouter()
@@ -24,10 +24,13 @@ async def analyze(file: UploadFile = File(...)):
     except Exception as e:  # AI API 오류 등
         raise HTTPException(500, f"분석 중 오류가 발생했습니다: {e}")
 
+    # 후처리 전 AI 원본은 저장에만 쓰고 프론트에는 보내지 않는다
+    ai_raw = result.pop(AI_RAW_KEY, None)
+
     # Supabase 설정이 있고 실제 AI 분석 결과일 때만 저장한다 (예시 데이터는 저장하지 않음)
     if config.USE_DB and not config.USE_MOCK:
         try:
-            result["capture_id"] = save_capture(data, file.content_type, result)
+            result["capture_id"] = save_capture(data, file.content_type, result, ai_raw=ai_raw)
         except Exception as e:
             # 저장에 실패해도 분석 결과는 그대로 돌려준다
             print(f"[저장 실패] {e}")
