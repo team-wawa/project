@@ -78,10 +78,11 @@
 
 | 필드 | 타입 | 설명 |
 |---|---|---|
-| `category` | string | 캡처 종류. `notice`(공지), `chat`(대화·약속), `gifticon`(기프티콘·쿠폰), `ticket`(예매·티켓팅), `other` |
+| `category` | string | 캡처 종류. `notice`(공지), `chat`(대화·약속), `gifticon`(기프티콘·쿠폰), `ticket`(예매·티켓팅), `place`(맛집·가게 등 가볼 곳), `other` |
 | `title` | string | 원본 제목 (AI가 요약해서 만듦) |
 | `summary` | string | 한두 문장 요약 |
 | `organizer` | string \| null | 주최·보낸 사람·브랜드. 없으면 `null` |
+| `area_tag` | string \| null | 장소의 동네 이름 (예: `성수`). 장소가 없거나 모르면 `null`. 약속 기반 장소 추천(US-10)에 사용 |
 
 ### actions (해야 할 행동 목록)
 
@@ -94,7 +95,7 @@
 | `location` | string \| null | 장소. 없으면 `null` |
 | `evidence` | string | **판단 근거가 된 원문 문장**. 원문 그대로 |
 | `confidence` | string | `high` / `medium` / `low`. `low`, `medium`은 화면에서 노란색으로 표시 |
-| `lead_time_minutes` | number | 며칠·몇 분 전에 알릴지 (분 단위). 아래 기본값 표 참고 |
+| `lead_time_minutes` | number \| null | 며칠·몇 분 전에 알릴지 (분 단위). 날짜가 없으면 `null` (알림 없음). 아래 기본값 표 참고 |
 | `lead_time_reason` | string | 그 시간 전에 알리는 이유 (화면에 보여줌) |
 | `quick_actions` | array | 바로 실행 버튼 목록. 없으면 `[]` |
 | `requirements` | array of string | 준비물·조건 (예: `신분증 지참`, `선착순 30명`). 없으면 `[]` |
@@ -110,6 +111,7 @@
 | `event` | 참석해야 하는 행사·일정 | 행사일, 시험일 |
 | `appointment` | 사람과의 약속 | 카톡으로 잡은 약속 |
 | `expiry` | 유효기간 만료 | 기프티콘, 쿠폰 |
+| `visit` | 날짜 없이 가볼 곳 (알림 없음) | 맛집·카페 저장 |
 | `other` | 그 외 | |
 
 ### quick_actions (바로 실행 버튼)
@@ -140,7 +142,10 @@ AI가 `lead_time_minutes`를 정하지만, 값이 없거나 이상하면 백엔�
 | `event` | 1일 전 | 1440 |
 | `appointment` | 2시간 전 | 120 |
 | `expiry` | 3일 전 | 4320 |
+| `visit` | 알림 없음 | `null` |
 | `other` | 1일 전 | 1440 |
+
+날짜(`datetime`)가 `null`인 행동은 종류와 관계없이 `lead_time_minutes`도 `null`입니다.
 
 ---
 
@@ -149,7 +154,7 @@ AI가 `lead_time_minutes`를 정하지만, 값이 없거나 이상하면 백엔�
 - AI에게 **오늘 날짜**를 함께 보내서 "다음 주 금요일", "내일" 같은 표현을 실제 날짜로 바꿉니다.
 - 연도가 없으면 오늘 이후 가장 가까운 날짜로 추정하고 `warnings`에 적습니다.
 - 마감 기한인데 시각이 없으면 `23:59`, 행사인데 시각이 없으면 `all_day: true`로 둡니다.
-- 날짜가 아예 없는 정보(예: 장소만 있는 맛집 캡처)는 `datetime: null`인 행동으로 둡니다.
+- 날짜가 아예 없는 정보(예: 장소만 있는 맛집 캡처)는 `category: place`, `action_type: visit`, `datetime: null`인 행동으로 둡니다.
 
 ---
 
@@ -160,6 +165,7 @@ AI가 틀린 값을 줘도 백엔드가 한 번 더 걸러냅니다. (`backend/a
 | 상황 | 처리 |
 |---|---|
 | `lead_time_minutes`가 없거나 음수, 1년 초과 | 위 기본값 표의 값으로 바꿈 |
+| 날짜(`datetime`)가 없거나 `visit` | `lead_time_minutes`를 `null`로 (알림 없음) |
 | 날짜가 이미 지났거나 1년 넘게 남음 | `warnings`에 안내 추가, `confidence`를 `low`로 |
 | 날짜로 읽을 수 없는 `datetime` | `null`로 바꾸고 `warnings` 추가, `confidence`를 `low`로 |
 | 계좌번호 복사 값에 숫자 10~16자리가 이어진 부분이 없음 | `warnings`에 안내 추가, `confidence`를 `low`로 |
@@ -170,28 +176,15 @@ AI가 틀린 값을 줘도 백엔드가 한 번 더 걸러냅니다. (`backend/a
 
 ---
 
-## AI 프롬프트 (초안)
+## AI 프롬프트
 
-백엔드 `/analyze`에서 스크린샷과 함께 보내는 지시문입니다. 실제 캡처로 테스트하면서 계속 고칩니다.
+실제로 AI에게 보내는 지시문은 **`backend/app/prompts.py`** 에 있습니다.
+여기에 복사본을 두면 둘이 어긋나기 쉬워서, 프롬프트 원본은 코드 한 곳에서만 관리합니다.
 
-```
-너는 스크린샷에서 사용자가 해야 할 일을 찾아내는 비서야.
-오늘 날짜는 {today}이고, 한국 시간(+09:00) 기준이야.
+형식을 바꿀 때는 아래 세 곳을 **같이** 고칩니다.
 
-이미지를 읽고 아래 규칙대로 JSON만 돌려줘. 설명은 쓰지 마.
-
-1. 이미지 속 날짜를 날짜 단위가 아니라 "사용자가 해야 할 행동" 단위로 나눠.
-   한 공지에 신청 마감, 입금 기한, 행사일, 환불 마감이 있으면 각각 별도 행동으로 만들어.
-2. 각 행동의 title은 "~하기" 형태로 짧게 써.
-3. evidence에는 그 행동을 판단한 원문 문장을 그대로 옮겨.
-4. 날짜는 ISO 8601 형식으로 쓰고, "내일", "다음 주 금요일" 같은 표현은 오늘 날짜를 기준으로 실제 날짜로 바꿔.
-   연도가 없으면 오늘 이후 가장 가까운 날짜로 추정하고 warnings에 적어.
-5. 행동마다 준비에 필요한 시간을 생각해서 lead_time_minutes(몇 분 전에 알릴지)와 그 이유를 정해.
-   서류 제출처럼 준비가 필요한 건 며칠 전, 티켓팅처럼 정해진 시각에 해야 하는 건 몇 분 전으로.
-6. 링크, 계좌번호, 쿠폰 코드, 전화번호가 있으면 관련된 행동의 quick_actions에 넣어.
-7. 준비물이나 조건(신분증 지참, 선착순 등)은 requirements에 넣어.
-8. 확실하지 않으면 confidence를 low나 medium으로 하고, 이유를 warnings에 적어.
-   없는 정보를 지어내지 마. 모르면 null로 둬.
-```
-
-> AI API의 **JSON 형식 강제 기능**(응답 스키마 지정)을 같이 쓰면 형식이 깨지는 일이 크게 줄어듭니다.
+| 파일 | 역할 |
+|---|---|
+| `docs/ai-output-format.md` (이 문서) | 프론트·백엔드 공통 기준 |
+| `backend/app/schemas.py` | AI 응답 형식 강제 (`response_schema`) |
+| `backend/app/prompts.py` | AI에게 보내는 지시문 |

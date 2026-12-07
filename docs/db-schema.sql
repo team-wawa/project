@@ -7,10 +7,11 @@ create table captures (
   id uuid primary key default gen_random_uuid(),
   user_id uuid,                          -- 로그인 붙이면 사용 (지금은 비워둠)
   image_path text,                       -- Storage에 저장한 이미지 경로
-  category text,                         -- notice, chat, gifticon, ticket, other
+  category text,                         -- notice, chat, gifticon, ticket, place, other
   title text,
   summary text,
   organizer text,
+  area_tag text,                         -- 동네 이름 (예: 성수). place 캡처 등
   warnings jsonb not null default '[]',
   created_at timestamptz not null default now()
 );
@@ -19,7 +20,7 @@ create table captures (
 create table actions (
   id uuid primary key default gen_random_uuid(),
   capture_id uuid not null references captures(id) on delete cascade,
-  action_type text not null,             -- submission, payment, refund, ticketing, event, appointment, expiry, other
+  action_type text not null,             -- submission, payment, refund, ticketing, event, appointment, expiry, visit, other
   title text not null,
   datetime timestamptz,                  -- 날짜 없으면 null
   all_day boolean not null default false,
