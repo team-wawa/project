@@ -16,11 +16,16 @@ EXTENSIONS = {
 
 
 def save_capture(
-    image_bytes: bytes, mime_type: str, result: dict, ai_raw: dict | None = None
+    image_bytes: bytes,
+    mime_type: str,
+    result: dict,
+    ai_raw: dict | None = None,
+    user_id: str | None = None,
 ) -> str:
     """원본 이미지와 분석 결과를 저장하고, 저장된 캡처의 id 를 돌려준다.
 
     ai_raw: 후처리 전 AI 원본 응답 (디버깅·정확도 평가용으로 그대로 저장)
+    user_id: 올린 사람 (익명 로그인 사용자 id). 캡처와 행동 모두에 같은 값을 넣는다
     """
     client = get_client()
     capture_id = str(uuid.uuid4())
@@ -36,6 +41,7 @@ def save_capture(
     client.table("captures").insert(
         {
             "id": capture_id,
+            "user_id": user_id,
             "input_type": "image",
             "image_path": image_path,
             "category": source.get("category"),
@@ -52,6 +58,7 @@ def save_capture(
     rows = [
         {
             "capture_id": capture_id,
+            "user_id": user_id,
             "action_type": action["action_type"],
             "title": action.get("title") or "제목 없음",
             "datetime": action.get("datetime"),
