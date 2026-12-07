@@ -5,14 +5,17 @@
 -- 캡처 원본 1장
 create table captures (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid,                          -- 로그인 붙이면 사용 (지금은 비워둠)
-  image_path text,                       -- Storage에 저장한 이미지 경로
+  user_id uuid,                          -- 올린 사람 (Supabase 익명 로그인 사용자 id)
+  input_type text not null default 'image', -- image(캡처) / text(붙여넣은 글) / manual(직접 등록한 약속)
+  image_path text,                       -- Storage에 저장한 이미지 경로 (input_type이 image일 때)
+  raw_text text,                         -- 붙여넣은 원문 (input_type이 text일 때)
   category text,                         -- notice, chat, gifticon, ticket, place, other
   title text,
   summary text,
   organizer text,
   area_tag text,                         -- 동네 이름 (예: 성수). place 캡처 등
   warnings jsonb not null default '[]',
+  ai_raw jsonb,                          -- AI가 처음 돌려준 응답 그대로 (디버깅·정확도 평가용)
   created_at timestamptz not null default now()
 );
 
