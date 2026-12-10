@@ -1,18 +1,22 @@
--- Supabase 테이블 생성 SQL
--- Supabase 대시보드 > SQL Editor > New query 에 붙여넣고 Run
--- 구조를 바꾸면 이 파일도 같이 수정해서 커밋합니다.
+-- Supabase 테이블 생성 SQL (전체 설계도)
+-- 처음 DB를 만들 때만 SQL Editor > New query 에 붙여넣고 Run 합니다.
+-- 이미 만들어진 DB에는 이 파일을 다시 실행하지 말고, docs/migrations/ 의 변경 SQL만 실행합니다.
+-- 구조를 바꾸면 이 파일과 docs/migrations/ 변경 SQL을 같이 커밋합니다.
 
 -- 캡처 원본 1장
 create table captures (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid,                          -- 로그인 붙이면 사용 (지금은 비워둠)
-  image_path text,                       -- Storage에 저장한 이미지 경로
+  user_id uuid,                          -- 올린 사람 (Supabase 익명 로그인 사용자 id)
+  input_type text not null default 'image', -- image(캡처) / text(붙여넣은 글) / manual(직접 등록한 약속)
+  image_path text,                       -- Storage에 저장한 이미지 경로 (input_type이 image일 때)
+  raw_text text,                         -- 붙여넣은 원문 (input_type이 text일 때)
   category text,                         -- notice, chat, gifticon, ticket, place, other
   title text,
   summary text,
   organizer text,
   area_tag text,                         -- 동네 이름 (예: 성수). place 캡처 등
   warnings jsonb not null default '[]',
+  ai_raw jsonb,                          -- AI가 처음 돌려준 응답 그대로 (디버깅·정확도 평가용)
   created_at timestamptz not null default now()
 );
 
@@ -20,6 +24,7 @@ create table captures (
 create table actions (
   id uuid primary key default gen_random_uuid(),
   capture_id uuid not null references captures(id) on delete cascade,
+  user_id uuid,                          -- 소유자. captures.user_id와 같은 값 (조회·본인 확인을 단순하게)
   action_type text not null,             -- submission, payment, refund, ticketing, event, appointment, expiry, visit, other
   title text not null,
   datetime timestamptz,                  -- 날짜 없으면 null
@@ -31,13 +36,23 @@ create table actions (
   lead_time_reason text,
   quick_actions jsonb not null default '[]',
   requirements jsonb not null default '[]',
-  is_done boolean not null default false, -- 오늘 할 일 체크박스
-  capacity integer,                      -- 참여 가능 인원 (공유하는 사람이 입력, 없으면 null)
+  status text not null default 'todo',  -- todo(할 일) / done(완료). done이면 알림 안 보냄
+  notify_at timestamptz,                 -- 알림 보낼 시각 = datetime − lead_time_minutes (날짜 없으면 null)
+  notified_at timestamptz,               -- 알림 보낸 시각 (null이면 아직 안 보냄)
+  edited_by_user boolean not null default false, -- 사용자가 직접 수정했는지
+  capacity integer,                      -- 참여 대상 인원 (공유하는 사람이 입력, 없으면 null)
   created_at timestamptz not null default now()
 );
 
--- 날짜순 조회를 빠르게
-create index actions_datetime_idx on actions (datetime);
+-- 내 행동을 기간으로 조회 (홈 대시보드·캘린더·구독 피드가 모두 이 조건으로 조회)
+create index actions_user_datetime_idx on actions (user_id, datetime);
+
+-- 알림 보낼 행동 찾기 (1분마다 "보낼 시각이 지났고, 아직 안 보냈고, 미완료"인 것만)
+create index actions_notify_idx on actions (notify_at)
+  where notified_at is null and status = 'todo';
+
+-- 내가 올린 캡처 목록
+create index captures_user_idx on captures (user_id, created_at);
 
 -- 보안: 백엔드 비밀 키 말고는 읽고 쓰지 못하게 잠그기
 alter table captures enable row level security;

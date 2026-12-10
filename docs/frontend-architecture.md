@@ -13,7 +13,7 @@
 
 | 항목 | 사용 | 비고 |
 |---|---|---|
-| 기본 | React + Vite, **JavaScript** | `tech-stack.md`와 기존 코드(#7) 기준 |
+| 기본 | React + Vite, **JavaScript** | PRD 10.1 기술 스택과 기존 코드(#7) 기준 |
 | 화면 이동 | React Router (`react-router-dom` v7) | 주소마다 화면 하나 |
 | UI 라이브러리 | 사용하지 않음 (직접 제작) | PRD 17장 12/1 결정 항목 |
 | 서버 호출 | `fetch` → 백엔드(FastAPI) | DB는 백엔드만 접근 |
