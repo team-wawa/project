@@ -1,4 +1,4 @@
-"""스크린샷을 AI로 분석해서 docs/ai-output-format.md 형식의 dict 를 돌려준다."""
+"""스크린샷이나 붙여넣은 글을 AI로 분석해서 docs/ai-output-format.md 형식의 dict 를 돌려준다."""
 
 import copy
 import json
@@ -45,8 +45,16 @@ def analyze_image(image_bytes: bytes, mime_type: str) -> dict:
     return _analyze(types.Part.from_bytes(data=image_bytes, mime_type=mime_type))
 
 
+def analyze_text(text: str) -> dict:
+    """붙여넣은 글을 분석한다. 이미지와 같은 프롬프트·후처리를 쓴다."""
+    if config.USE_MOCK:
+        return copy.deepcopy(MOCK_RESULT)
+
+    return _analyze(f"[붙여넣은 글]\n{text}\n[붙여넣은 글 끝]")
+
+
 def _analyze(content) -> dict:
-    """content(이미지 등)를 AI에 보내고 후처리한 결과를 돌려준다."""
+    """content(이미지 또는 글)를 AI에 보내고 후처리한 결과를 돌려준다."""
     # 키가 있을 때만 불러온다 (키 없이도 서버가 뜨게)
     from google import genai
     from google.genai import types
