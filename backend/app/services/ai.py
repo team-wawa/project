@@ -36,9 +36,17 @@ AI_RAW_KEY = "_ai_raw"
 
 
 def analyze_image(image_bytes: bytes, mime_type: str) -> dict:
+    """스크린샷 1장을 분석한다."""
     if config.USE_MOCK:
         return copy.deepcopy(MOCK_RESULT)
 
+    from google.genai import types
+
+    return _analyze(types.Part.from_bytes(data=image_bytes, mime_type=mime_type))
+
+
+def _analyze(content) -> dict:
+    """content(이미지 등)를 AI에 보내고 후처리한 결과를 돌려준다."""
     # 키가 있을 때만 불러온다 (키 없이도 서버가 뜨게)
     from google import genai
     from google.genai import types
@@ -49,10 +57,7 @@ def analyze_image(image_bytes: bytes, mime_type: str) -> dict:
     def ask() -> str:
         response = client.models.generate_content(
             model=config.GEMINI_MODEL,
-            contents=[
-                types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
-                ANALYZE_PROMPT.format(today=today),
-            ],
+            contents=[content, ANALYZE_PROMPT.format(today=today)],
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
                 response_schema=AnalyzeResult,  # 필드 누락·형식 깨짐 방지
