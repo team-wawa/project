@@ -1,31 +1,210 @@
-import PagePlaceholder from '../components/PagePlaceholder'
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import ActionSummaryCard from '../components/ActionSummaryCard'
+import { useActionsInRange } from '../hooks/useActionsInRange'
 import { paths } from '../routes'
+import {
+  addDays,
+  dDay,
+  formatDay,
+  formatNow,
+  isSameDay,
+  startOfDay,
+  startOfWeek,
+} from '../utils/date'
+import './HomePage.css'
 
-// 홈 = 대시보드 (US-19)
-// 보여주는 데이터
-// - 알림 안내: 웹 푸시 구독이 없으면 [알림 켜기], 켤 수 없으면 이메일 입력 (US-09)
-// - 오늘: 오늘~7일 뒤 행동을 하루씩 넘겨 보기 (actions.datetime)
-// - 이번 주 일정: 일~토 행동 (접기·펼치기)
-// - 7일 안에 만료되는 쿠폰: category gifticon + expiry 행동
-// - 공유 중인 공지: 공유 링크가 있는 공지와 다음 기한, 완료 인원
-// 표시 규칙: 시간이 지난 일정은 회색, 모든 행동을 마친 원본은 파란색
-// 이동: 일정·쿠폰·공지를 누르면 원본 상세
+const DAY_COUNT = 8 // 오늘 + 7일
+
+// 홈 = 대시보드 (US-19). 모양은 docs/design/screens/01-home.png
+// - 오늘: 오늘부터 7일 뒤까지 하루씩 넘겨 보기 (‹ › 버튼, 옆으로 밀기)
+// - 이번 주 일정: 월~일 (접기·펼치기)
+// - 7일 안에 만료되는 쿠폰: expiry 행동
+// 모든 목록은 시간 순. 지난 일정은 회색, 완료한 일정은 파란색
+// 카드를 누르면 원본 상세
 export default function HomePage() {
-  return (
-    <PagePlaceholder
-      title="홈"
-      story="US-19"
-      parts={[
-        '알림 안내',
-        '오늘 (7일 넘겨 보기)',
-        '이번 주 일정',
-        '7일 안에 만료되는 쿠폰',
-        '공유 중인 공지',
-      ]}
-      links={[
-        { to: paths.add, label: '캡처 올리기 (+ 탭)' },
-        { to: paths.capture('example'), label: '원본 상세 (예시)' },
-      ]}
-    />
+  const now = useNow()
+  const today = startOfDay(now)
+  const weekStart = startOfWeek(now)
+  const weekEnd = addDays(weekStart, 7)
+  const rangeEnd = new Date(Math.max(weekEnd, addDays(today, DAY_COUNT)))
+
+  const { actions, loading, error, reload } = useActionsInRange(weekStart, rangeEnd)
+  const sorted = useMemo(() => [...actions].sort(byTime), [actions])
+
+  const weekActions = sorted.filter((a) => inRange(a.datetime, weekStart, weekEnd))
+  const coupons = sorted.filter(
+    (a) =>
+      a.type === 'expiry' &&
+      a.status !== 'done' &&
+      inRange(a.datetime, today, addDays(today, DAY_COUNT)),
   )
+
+  return (
+    <div className="home">
+      <header>
+        <div className="muted">{formatNow(now)}</div>
+        <h1 className="page-title">이번 주 챙길 것</h1>
+      </header>
+
+      {loading && <div className="empty">불러오는 중…</div>}
+
+      {error && (
+        <div className="empty stack">
+          <span>일정을 불러오지 못했어요</span>
+          <button type="button" className="chip home-retry" onClick={reload}>
+            다시 시도
+          </button>
+        </div>
+      )}
+
+      {!loading && !error && (
+        <>
+          <DaySlider actions={sorted} today={today} now={now} />
+
+          <Section
+            title="이번 주 일정"
+            count={`${formatDay(weekStart)}~${formatDay(addDays(weekEnd, -1))} · ${weekActions.length}개`}
+          >
+            {weekActions.length === 0 ? (
+              <div className="empty">이번 주 일정이 없어요</div>
+            ) : (
+              weekActions.map((a) => <ActionSummaryCard key={a.id} action={a} now={now} showDate />)
+            )}
+          </Section>
+
+          <Section title="7일 안에 만료되는 쿠폰" count={`${coupons.length}개`}>
+            {coupons.length === 0 ? (
+              <div className="empty">곧 만료되는 쿠폰이 없어요</div>
+            ) : (
+              coupons.map((a) => <CouponCard key={a.id} action={a} />)
+            )}
+          </Section>
+        </>
+      )}
+    </div>
+  )
+}
+
+// 오늘부터 하루씩 넘겨 보기
+function DaySlider({ actions, today, now }) {
+  const [index, setIndex] = useState(0)
+  const [touchX, setTouchX] = useState(null)
+  const day = addDays(today, index)
+  const items = actions.filter((a) => a.datetime && isSameDay(a.datetime, day))
+  const go = (n) => setIndex(Math.max(0, Math.min(DAY_COUNT - 1, n)))
+
+  function onTouchEnd(e) {
+    if (touchX == null) return
+    const dx = e.changedTouches[0].clientX - touchX
+    if (dx < -40) go(index + 1)
+    else if (dx > 40) go(index - 1)
+    setTouchX(null)
+  }
+
+  return (
+    <section className="stack">
+      <div className="row">
+        <h2 className="section-title">오늘</h2>
+        <span className="home-day-nav">
+          <span className="muted">
+            {index + 1} / {DAY_COUNT}
+          </span>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="이전 날"
+            disabled={index === 0}
+            onClick={() => go(index - 1)}
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="다음 날"
+            disabled={index === DAY_COUNT - 1}
+            onClick={() => go(index + 1)}
+          >
+            ›
+          </button>
+        </span>
+      </div>
+
+      <div
+        className="stack"
+        role="region"
+        aria-label="오늘부터 7일 일정"
+        onTouchStart={(e) => setTouchX(e.touches[0].clientX)}
+        onTouchEnd={onTouchEnd}
+      >
+        <div className={`home-day-label${index === 0 ? ' is-today' : ''}`}>
+          {dayLabel(index, day)}
+        </div>
+        {items.length === 0 ? (
+          <div className="empty">일정이 없어요</div>
+        ) : (
+          items.map((a) => <ActionSummaryCard key={a.id} action={a} now={now} />)
+        )}
+      </div>
+    </section>
+  )
+}
+
+// 제목 줄을 누르면 접히고 펴지는 칸
+function Section({ title, count, children }) {
+  return (
+    <details className="fold" open>
+      <summary>
+        <h2 className="section-title">
+          {title}
+          <span className="section-count">{count}</span>
+        </h2>
+        <span className="chev" aria-hidden="true" />
+      </summary>
+      <div className="stack">{children}</div>
+    </details>
+  )
+}
+
+function CouponCard({ action }) {
+  const left = dDay(action.datetime)
+  return (
+    <Link to={paths.capture(action.captureId)} className="card">
+      <div className="row">
+        <span className="card-title">{action.captureTitle || action.title}</span>
+        <span className="badge is-danger">{left === 0 ? 'D-day' : `D-${left}`}</span>
+      </div>
+      <div className="muted">{formatDay(action.datetime)} 만료</div>
+    </Link>
+  )
+}
+
+// 1분마다 현재 시각을 갱신 (상단 시각, 지난 일정 회색 표시)
+function useNow() {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60 * 1000)
+    return () => clearInterval(timer)
+  }, [])
+  return now
+}
+
+function dayLabel(index, day) {
+  if (index === 0) return `오늘 · ${formatDay(day)}`
+  if (index === 1) return `내일 · ${formatDay(day)}`
+  return formatDay(day)
+}
+
+function inRange(iso, from, to) {
+  if (!iso) return false
+  const t = new Date(iso)
+  return t >= from && t < to
+}
+
+// 시간 순. 같은 날이면 종일 일정이 먼저
+function byTime(a, b) {
+  const ta = a.allDay ? startOfDay(a.datetime) : new Date(a.datetime)
+  const tb = b.allDay ? startOfDay(b.datetime) : new Date(b.datetime)
+  return ta - tb
 }

@@ -1,0 +1,25 @@
+/* 홈 대시보드 전용 모양. 공통 모양은 styles/components.css */
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.home-day-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.home-day-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c-text-sub);
+}
+.home-day-label.is-today {
+  color: var(--c-primary-text);
+}
+
+.home-retry {
+  align-self: center;
+}
