@@ -92,14 +92,8 @@
 .cal-dot.is-empty {
   visibility: hidden;
 }
-.cal-dot.is-warn {
-  background: var(--c-warn-border);
-}
 .cal-day.is-selected .cal-dot {
   background: #fff;
-}
-.cal-day.is-selected .cal-dot.is-warn {
-  background: var(--c-warn-border);
 }
 
 .cal-retry {

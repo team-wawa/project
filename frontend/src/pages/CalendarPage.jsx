@@ -6,7 +6,7 @@ import './CalendarPage.css'
 
 // 캘린더 탭 = 한 달 보기 (US-21). 모양은 docs/design/screens/02-calendar.png
 // - 헤더: ‹ 2026년 12월 ›
-// - 월 그리드: 행동이 있는 날짜에 점, 확인이 필요한(신뢰도 low·medium) 행동이 있으면 노란 점
+// - 월 그리드: 행동이 있는 날짜에 파란 점 (신뢰도 표시는 결과 확인 화면·원본 상세에서만)
 // - 날짜를 누르면 아래에 그날의 행동 카드 목록. 카드를 누르면 원본 상세
 // 날짜 없는 행동(visit)은 보관함에서 보므로 여기엔 표시하지 않는다
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
@@ -104,10 +104,9 @@ export default function CalendarPage() {
   )
 }
 
-// 날짜 칸 하나. 행동이 있으면 점, 확인 필요한 게 하나라도 있으면 노란 점
+// 날짜 칸 하나. 행동이 있으면 파란 점
 // 점이 없는 날도 자리는 비워 둬서, 점 유무와 상관없이 숫자 높이가 같다
 function DayCell({ date, list, isToday, isSelected, onSelect }) {
-  const uncertain = list.some((a) => a.status !== 'done' && isUncertain(a))
   const className = [
     'cal-day',
     date.getDay() === 0 && 'is-sun',
@@ -126,14 +125,9 @@ function DayCell({ date, list, isToday, isSelected, onSelect }) {
       onClick={onSelect}
     >
       <span>{date.getDate()}</span>
-      <span className={`cal-dot${uncertain ? ' is-warn' : ''}${list.length ? '' : ' is-empty'}`} />
+      <span className={`cal-dot${list.length ? '' : ' is-empty'}`} />
     </button>
   )
-}
-
-// 신뢰도 low·medium = 확인 필요 (docs/ai-output-format.md)
-function isUncertain(action) {
-  return action.confidence === 'low' || action.confidence === 'medium'
 }
 
 // 1분마다 현재 시각을 갱신 (지난 일정 회색 표시)
