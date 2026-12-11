@@ -23,3 +23,7 @@
 .home-retry {
   align-self: center;
 }
+
+.home-share-count {
+  color: var(--c-primary-text);
+}

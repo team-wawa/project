@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ActionSummaryCard from '../components/ActionSummaryCard'
+import { getMyShares } from '../api/shares'
 import { useActionsInRange } from '../hooks/useActionsInRange'
 import { paths } from '../routes'
 import {
@@ -8,6 +9,7 @@ import {
   dDay,
   formatDay,
   formatNow,
+  formatTime,
   isSameDay,
   startOfDay,
   startOfWeek,
@@ -20,7 +22,8 @@ const DAY_COUNT = 8 // 오늘 + 7일
 // - 오늘: 오늘부터 7일 뒤까지 하루씩 넘겨 보기 (‹ › 버튼, 옆으로 밀기)
 // - 이번 주 일정: 월~일 (접기·펼치기)
 // - 7일 안에 만료되는 쿠폰: expiry 행동
-// 모든 목록은 시간 순. 지난 일정은 회색, 완료한 일정은 파란색
+// - 공유 중인 공지: 다음 기한과 완료 인원
+// 카드가 없는 칸은 "…없어요"로 알려 준다. 모든 목록은 시간 순. 지난 일정은 회색, 완료한 일정은 파란색
 // 카드를 누르면 원본 상세
 export default function HomePage() {
   const now = useNow()
@@ -80,6 +83,8 @@ export default function HomePage() {
               coupons.map((a) => <CouponCard key={a.id} action={a} />)
             )}
           </Section>
+
+          <SharedNotices />
         </>
       )}
     </div>
@@ -177,6 +182,39 @@ function CouponCard({ action }) {
       </div>
       <div className="muted">{formatDay(action.datetime)} 만료</div>
     </Link>
+  )
+}
+
+// 공유 중인 공지
+function SharedNotices() {
+  const [shares, setShares] = useState([])
+
+  useEffect(() => {
+    getMyShares()
+      .then(setShares)
+      .catch(() => setShares([]))
+  }, [])
+
+  return (
+    <Section title="공유 중인 공지" count={`${shares.length}개`}>
+      {shares.length === 0 && <div className="empty">공유 중인 공지가 없어요</div>}
+      {shares.map((s) => (
+        <Link key={s.captureId} to={paths.capture(s.captureId)} className="card">
+          <div className="card-title">{s.title}</div>
+          {s.nextAction && (
+            <div className="muted">
+              다음 기한: {s.nextAction.title} {formatDay(s.nextAction.datetime)}{' '}
+              {formatTime(s.nextAction.datetime)}까지
+            </div>
+          )}
+          {s.counts.length > 0 && (
+            <div className="muted home-share-count">
+              완료한 사람 · {s.counts.map((c) => `${c.label} ${c.done}명`).join(' · ')}
+            </div>
+          )}
+        </Link>
+      ))}
+    </Section>
   )
 }
 
