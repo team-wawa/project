@@ -1,6 +1,9 @@
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from typing import Optional
+
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 
 from app import config
+from app.auth import get_user_id
 from app.services.ai import AI_RAW_KEY, analyze_image
 from app.services.db import save_capture
 
@@ -8,8 +11,11 @@ router = APIRouter()
 
 
 @router.post("/analyze")
-async def analyze(file: UploadFile = File(...)):
-    """스크린샷 1장을 받아 행동 목록(JSON)을 돌려준다."""
+async def analyze(
+    file: UploadFile = File(...),
+    user_id: Optional[str] = Depends(get_user_id),
+):
+    """스크린샷 1장을 받아 행동 목록(JSON)을 돌려준다. 로그인한 사용자의 캡처로 저장한다."""
     if file.content_type not in config.ALLOWED_TYPES:
         raise HTTPException(400, f"지원하지 않는 파일 형식입니다: {file.content_type}")
 
@@ -30,7 +36,9 @@ async def analyze(file: UploadFile = File(...)):
     # Supabase 설정이 있고 실제 AI 분석 결과일 때만 저장한다 (예시 데이터는 저장하지 않음)
     if config.USE_DB and not config.USE_MOCK:
         try:
-            result["capture_id"] = save_capture(data, file.content_type, result, ai_raw=ai_raw)
+            result["capture_id"] = save_capture(
+                data, file.content_type, result, ai_raw=ai_raw, user_id=user_id
+            )
         except Exception as e:
             # 저장에 실패해도 분석 결과는 그대로 돌려준다
             print(f"[저장 실패] {e}")

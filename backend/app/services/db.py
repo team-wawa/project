@@ -3,6 +3,7 @@
 import uuid
 
 from app import config
+from app.services.supabase_client import get_client
 
 # 파일 형식별 확장자
 EXTENSIONS = {
@@ -13,28 +14,20 @@ EXTENSIONS = {
     "image/heif": "heif",
 }
 
-_client = None
-
-
-def _get_client():
-    """Supabase 연결을 한 번만 만들고 계속 재사용한다."""
-    global _client
-    if _client is None:
-        # 키가 있을 때만 불러온다 (키 없이도 서버가 뜨게)
-        from supabase import create_client
-
-        _client = create_client(config.SUPABASE_URL, config.SUPABASE_SECRET_KEY)
-    return _client
-
 
 def save_capture(
-    image_bytes: bytes, mime_type: str, result: dict, ai_raw: dict | None = None
+    image_bytes: bytes,
+    mime_type: str,
+    result: dict,
+    ai_raw: dict | None = None,
+    user_id: str | None = None,
 ) -> str:
     """원본 이미지와 분석 결과를 저장하고, 저장된 캡처의 id 를 돌려준다.
 
     ai_raw: 후처리 전 AI 원본 응답 (디버깅·정확도 평가용으로 그대로 저장)
+    user_id: 올린 사람 (익명 로그인 사용자 id). 캡처와 행동 모두에 같은 값을 넣는다
     """
-    client = _get_client()
+    client = get_client()
     capture_id = str(uuid.uuid4())
 
     # 1. 원본 이미지를 Storage 에 올린다
@@ -48,6 +41,7 @@ def save_capture(
     client.table("captures").insert(
         {
             "id": capture_id,
+            "user_id": user_id,
             "input_type": "image",
             "image_path": image_path,
             "category": source.get("category"),
@@ -64,6 +58,7 @@ def save_capture(
     rows = [
         {
             "capture_id": capture_id,
+            "user_id": user_id,
             "action_type": action["action_type"],
             "title": action.get("title") or "제목 없음",
             "datetime": action.get("datetime"),
