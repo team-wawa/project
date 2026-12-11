@@ -17,6 +17,7 @@ function toAction(row) {
     notifyAt: row.notify_at ?? null,
     leadTimeMinutes: row.lead_time_minutes ?? null,
     status: row.status,
+    confidence: row.confidence ?? null, // high / medium / low
   }
 }
 
