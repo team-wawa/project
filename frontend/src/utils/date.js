@@ -30,3 +30,50 @@ export function dDay(iso) {
   today.setHours(0, 0, 0, 0)
   return Math.round((target - today) / 86400000)
 }
+
+// 그날 0시
+export function startOfDay(date) {
+  const d = new Date(date)
+  d.setHours(0, 0, 0, 0)
+  return d
+}
+
+// n일 뒤 (음수면 n일 전)
+export function addDays(date, n) {
+  const d = new Date(date)
+  d.setDate(d.getDate() + n)
+  return d
+}
+
+// 그 주 월요일 0시
+export function startOfWeek(date) {
+  const d = startOfDay(date)
+  const fromMonday = (d.getDay() + 6) % 7
+  return addDays(d, -fromMonday)
+}
+
+export function isSameDay(a, b) {
+  return startOfDay(a).getTime() === startOfDay(b).getTime()
+}
+
+// → "12/5(토)"
+export function formatDay(date) {
+  const d = new Date(date)
+  return `${d.getMonth() + 1}/${d.getDate()}(${WEEKDAYS[d.getDay()]})`
+}
+
+// → "18:00"
+export function formatTime(date) {
+  const d = new Date(date)
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+// → "12월 2일 수요일 오후 7:30"
+export function formatNow(date) {
+  const d = new Date(date)
+  const h = d.getHours()
+  const ampm = h < 12 ? '오전' : '오후'
+  const h12 = h % 12 === 0 ? 12 : h % 12
+  const mm = String(d.getMinutes()).padStart(2, '0')
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEKDAYS[d.getDay()]}요일 ${ampm} ${h12}:${mm}`
+}
