@@ -1,5 +1,6 @@
 /* 공통 스타일 시작점. 색·글꼴 값은 styles/tokens.css, 공통 모양은 styles/components.css */
 @import './styles/tokens.css';
+@import './styles/components.css';
 
 * {
   box-sizing: border-box;
